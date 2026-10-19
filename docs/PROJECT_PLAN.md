@@ -188,9 +188,13 @@ Sorumluluklar net ayrılır (SoC): **ortam** ödülü/kuralları bilir, **ajan**
 
 ```
 shadow-heist/
-├── AI_DEVELOPER_INSTRUCTIONS.md
-├── PROJECT_PLAN.md
 ├── README.md
+├── docs/                       # Rapor için kaynak: plan, kavram notları, sprint günlükleri
+│   ├── README.md               # Dokümanların dizini ve rapora eşlemesi
+│   ├── PROJECT_PLAN.md
+│   ├── AI_DEVELOPER_INSTRUCTIONS.md
+│   ├── concepts/               # RL kavram notları (her sprintte büyür)
+│   └── sprints/                # Sprint günlükleri: ne yapıldı, neden, nasıl doğrulandı
 ├── pyproject.toml              # Bağımlılıklar + pytest + ruff ayarları (tek kaynak)
 ├── maps/
 │   ├── level_01.txt
@@ -320,6 +324,10 @@ Amaç: Ajanın sadece **öğrenmiş halini** değil, **öğrenirken** nasıl de�
 ## 7. Sprint Planı
 
 Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine geçilmez.
+
+> 📚 **Her sprintin ortak DoD maddesi (dokümantasyon):** `docs/sprints/sprint-N.md` günlüğü yazılır
+> (ne yapıldı, neden, nasıl doğrulandı) ve sprintte geçen RL kavramları `docs/concepts/` altına eklenir.
+> Bu dosyalar raporun doğrudan ham maddesidir.
 
 ### 🧱 Sprint 0 — Proje İskeleti
 - Sanal ortam (`.venv`), `pyproject.toml` (bağımlılıklar + pytest + ruff; `pip install -e ".[dev]"`), dizin yapısı.

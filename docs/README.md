@@ -1,0 +1,39 @@
+# 📚 Shadow Heist — Dokümantasyon
+
+Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her sprintte büyür.
+
+## Dizin
+
+| Dosya / Klasör | İçerik |
+|---|---|
+| [PROJECT_PLAN.md](PROJECT_PLAN.md) | Problem tanımı, MDP tasarımı, mimari, sprint planı ve alınan kararlar |
+| [AI_DEVELOPER_INSTRUCTIONS.md](AI_DEVELOPER_INSTRUCTIONS.md) | Geliştirme ve çalışma kuralları |
+| [concepts/](concepts/) | Pekiştirmeli öğrenme kavram notları (sezgi + formül + projedeki karşılığı) |
+| [sprints/](sprints/) | Sprint günlükleri: ne yapıldı, neden, nasıl doğrulandı |
+
+### Kavram notları
+
+| # | Not | Rapordaki yeri |
+|---|---|---|
+| 01 | [Pekiştirmeli Öğrenmenin Temelleri](concepts/01-rl-fundamentals.md) | Arka Plan / Literatür |
+
+### Sprint günlükleri
+
+| Sprint | Günlük | Durum |
+|---|---|---|
+| 0 | [Proje İskeleti](sprints/sprint-0.md) | ✅ |
+
+## Rapora Eşleme (taslak)
+
+Akademik bir proje raporunun tipik bölümleri ve bu klasörde nereden besleneceği:
+
+| Rapor bölümü | Kaynak |
+|---|---|
+| 1. Giriş ve Problem Tanımı | `PROJECT_PLAN.md` §1 |
+| 2. Arka Plan (RL, MDP, Q-Learning, SARSA) | `concepts/` |
+| 3. Yöntem: Ortam ve MDP Formülasyonu | `PROJECT_PLAN.md` §2, `sprints/sprint-1.md`, `sprint-2.md` |
+| 4. Yöntem: Öğrenme Algoritmaları | `PROJECT_PLAN.md` §3, `sprints/sprint-3.md` |
+| 5. Uygulama ve Sistem Mimarisi | `PROJECT_PLAN.md` §4–5, tüm sprint günlükleri |
+| 6. Deneyler ve Sonuçlar | `sprints/sprint-5.md`, `results/` |
+| 7. Tartışma ve Sınırlılıklar | Sprint günlüklerindeki "Karşılaşılan sorunlar" bölümleri |
+| 8. Sonuç | — |

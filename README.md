@@ -6,7 +6,9 @@
 reaktif ve stokastik bir güvenlik görevlisine yakalanmadan hazineyi çalıp kaçmayı
 **Q-Learning** ile deneme-yanılma yoluyla öğrenir.
 
-> 🚧 Proje geliştirme aşamasındadır. Ayrıntılı tasarım ve sprint planı için: [PROJECT_PLAN.md](PROJECT_PLAN.md)
+> 🚧 Proje geliştirme aşamasındadır. Ayrıntılı tasarım ve sprint planı için: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+>
+> Kavram notları ve sprint günlükleri: [docs/](docs/README.md)
 
 ## Kurulum
 
