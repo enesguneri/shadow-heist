@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Sanal ortam
+.venv/
+
+# Araç önbellekleri
+.pytest_cache/
+.ruff_cache/
+
+# Eğitim çıktıları (yeniden üretilebilir, depoya girmez)
+models/*
+!models/.gitkeep
+results/*
+!results/.gitkeep
+
+# Ortam değişkenleri
+.env
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
