@@ -164,7 +164,7 @@ Sözel karşılığı: "Bu eylemin değeri hakkındaki tahminimi, aldığım öd
 tahmini değerinin toplamına doğru **biraz** (α kadar) kaydır."
 
 Ayrıntılı açıklama, elle çözülmüş bir örnek ve SARSA ile farkı, algoritmayı kodladığımız
-Sprint 3'te `02-q-learning.md` notunda yer alacak.
+Sprint 3'teki Q-Learning kavram notunda yer alacak.
 
 ---
 

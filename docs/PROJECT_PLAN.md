@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 0 tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 1 tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -221,9 +221,10 @@ shadow-heist/
 │   │   ├── base_agent.py       # Ortak arayüz (act, update, save, load)
 │   │   ├── q_learning_agent.py
 │   │   ├── sarsa_agent.py      # Sprint 5
-│   │   ├── random_agent.py
+│   │   ├── random_agent.py     # Alt sınır (baseline)
 │   │   └── naive_agent.py
 │   ├── training/
+│   │   ├── rollout.py          # Bir bölümü oynatıp özet döndürme
 │   │   ├── trainer.py          # Eğitim döngüsü + olay yayını (callback/observer)
 │   │   ├── checkpoints.py      # Q-tablosu + ε + RNG durumlarının periyodik kaydı
 │   │   ├── episode_log.py      # Her bölümün özeti (sonuç, getiri, adım, ε)
@@ -242,6 +243,7 @@ shadow-heist/
 │   └── cli/
 │       ├── train.py            # python -m shadow_heist.cli.train --level level_02 --episodes 30000
 │       ├── evaluate.py         # python -m shadow_heist.cli.evaluate --model models/...
+│       ├── random_demo.py      # Rastgele ajan istatistikleri / ASCII izleme (Sprint 1)
 │       └── serve.py            # python -m shadow_heist.cli.serve → http://localhost:8000
 ├── web/
 │   ├── index.html

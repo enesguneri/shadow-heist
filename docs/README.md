@@ -16,12 +16,14 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | # | Not | Rapordaki yeri |
 |---|---|---|
 | 01 | [Pekiştirmeli Öğrenmenin Temelleri](concepts/01-rl-fundamentals.md) | Arka Plan / Literatür |
+| 02 | [Ortam Tasarımı: Geçişler, Bölümler ve Ödüller](concepts/02-environment-and-rewards.md) | Yöntem / Ortam ve MDP |
 
 ### Sprint günlükleri
 
 | Sprint | Günlük | Durum |
 |---|---|---|
 | 0 | [Proje İskeleti](sprints/sprint-0.md) | ✅ |
+| 1 | [Ortam Çekirdeği](sprints/sprint-1.md) | ✅ |
 
 ## Rapora Eşleme (taslak)
 
