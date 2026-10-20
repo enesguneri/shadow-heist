@@ -328,6 +328,9 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 > 📚 **Her sprintin ortak DoD maddesi (dokümantasyon):** `docs/sprints/sprint-N.md` günlüğü yazılır
 > (ne yapıldı, neden, nasıl doğrulandı) ve sprintte geçen RL kavramları `docs/concepts/` altına eklenir.
 > Bu dosyalar raporun doğrudan ham maddesidir.
+>
+> 🌿 **Git:** Commit ve push'u yalnızca Enes yapar. Sprint (veya anlamlı bir iş parçası) bitince
+> yapay zeka, çalıştırılacak `git add` / `git commit` / `git push` komutlarını sohbette yazılı olarak verir.
 
 ### 🧱 Sprint 0 — Proje İskeleti
 - Sanal ortam (`.venv`), `pyproject.toml` (bağımlılıklar + pytest + ruff; `pip install -e ".[dev]"`), dizin yapısı.

@@ -42,10 +42,17 @@ Yapay zeka hiçbir zaman düşünmeden veya doğrudan koda atlayarak iş yapmaz:
 
 Yapay zeka asistanının Git ile etkileşiminde aşağıdaki kurallar **istisnasız** uygulanır:
 
-1. **🚫 ASLA `git push` Komutu Çalıştırma! (EN KRİTİK KURAL)**
-   * Yapay zeka terminalden hiçbir koşulda `git push` komutunu kendisi çalıştırmaz.
-   * Push işlemini Enes her zaman kendi terminalinden manuel olarak yapar.
-   * Yapay zeka işini bitirdiğinde, Enes'e push komutunu nazikçe hatırlatır.
+1. **🚫 ASLA `git commit` ve `git push` Komutu Çalıştırma! (EN KRİTİK KURAL)**
+   * Yapay zeka terminalden hiçbir koşulda `git commit` veya `git push` komutunu kendisi çalıştırmaz.
+   * Aynı şekilde depo geçmişini veya hazırlık alanını (staging area) değiştiren hiçbir git komutunu
+     (`git add`, `git rm`, `git mv`, `git merge`, `git rebase`, `git tag`, `git stash` vb.) kendisi çalıştırmaz.
+   * Yapay zeka yalnızca **salt okunur** git komutlarını çalıştırabilir: `git status`, `git diff`, `git log`, `git show`.
+   * Commit ve push işlemlerini Enes her zaman kendi terminalinden manuel olarak yapar.
+   * Yapay zeka işini bitirdiğinde, çalıştırılacak komutları (`git add ...`, `git commit -m "..."`,
+     `git push`) **sohbette yazılı olarak**, kopyalanıp doğrudan çalıştırılabilecek şekilde Enes'e verir.
+     Her komut ayrı bir kod bloğunda yer alır.
+   * Dosya taşıma/silme gerekiyorsa yapay zeka bunu dosya sistemi üzerinden yapar (git komutu olmadan);
+     değişiklik, Enes'in çalıştıracağı `git add -A` ile hazırlık alanına girer.
 2. **💬 Conventional Commits Standardı:**
    * Commit mesajları **İngilizce** ve Conventional Commits formatında, amaca odaklı olmalıdır:
      * `feat: add dynamic option pagination`
