@@ -58,6 +58,14 @@ Planlanan seviyeler:
 - **level_01** — 8×8, kısa devriye. Hata ayıklama ve hızlı deneyler için.
 - **level_02** — 12×12 müze, gölgeli koridorlar, uzun devriye. Ana deney seviyesi.
 - *(opsiyonel)* **level_03** — 2 gardiyanlı zor seviye (durum uzayı büyümesini tartışmak için).
+- **Ölçeklenme haritaları** — `scale_08`, `scale_12`, `scale_16`: **aynı yerleşim düzeninin** (giriş ve
+  hazine karşılıklı köşelerde, tek gardiyan, haritayla orantılı devriye ve gölge oranı) üç boyutu.
+  Yalnızca Sprint 5'teki ölçeklenme deneyi için kullanılır. Düzen sabit tutulur ki farkı sadece boyut yaratsın.
+
+> 💡 **Neden 12×12 ana harita?** Tablo tabanlı Q-Learning'de durum sayısı yürünebilir hücre sayısıyla
+> doğru orantılı büyür (hücre başına ~400 durum), ödül de uzaklaşır (*seyrek ödül*). 12×12, gizlilik
+> oyununu ilginç kılacak kadar büyük (alternatif rotalar, gölgeli koridorlar), birkaç dakikalık
+> eğitimle öğrenilecek kadar küçüktür — canlı eğitim demosu için kritik.
 
 ### 2.2 Eylemler (A)
 
@@ -198,7 +206,8 @@ shadow-heist/
 ├── pyproject.toml              # Bağımlılıklar + pytest + ruff ayarları (tek kaynak)
 ├── maps/
 │   ├── level_01.txt
-│   └── level_02.txt
+│   ├── level_02.txt
+│   └── scaling/                # scale_08.txt, scale_12.txt, scale_16.txt (Sprint 5)
 ├── src/shadow_heist/
 │   ├── config.py               # EnvConfig, AgentConfig, TrainConfig (dataclass)
 │   ├── env/
@@ -377,6 +386,14 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 
 ### 📊 Sprint 5 — Deneyler, Analiz ve Dokümantasyon
 - Hiperparametre taraması (α, γ, ε-decay), çoklu seed ortalaması ± std.
+- **Ölçeklenme deneyi (boyutluluğun laneti):** `scale_08` / `scale_12` / `scale_16` haritalarında aynı
+  ayarlarla, birden çok seed ile eğitim. Ölçülenler:
+  - %X başarı oranına ulaşmak için gereken bölüm sayısı ve eğitim süresi,
+  - ziyaret edilen durum sayısı / teorik durum sayısı (Q-tablosu kapsaması),
+  - ilk başarılı kaçışın gerçekleştiği bölüm (seyrek ödül etkisi),
+  - nihai greedy başarı oranı.
+  Çıktı: "harita boyutu → gereken deneyim" grafiği. Rapordaki "Sınırlılıklar ve Gelecek Çalışmalar"
+  bölümünde DQN gibi fonksiyon yaklaşımı yöntemlerine geçişin gerekçesi olarak kullanılır.
 - **Q-Learning vs SARSA** karşılaştırması; **iki durum kodlaması** karşılaştırması.
 - README (kurulum, kullanım, sonuçlar), demo GIF.
 - **Rapor:** Problem tanımı, MDP formülasyonu, algoritmalar, deney düzeni, sonuçlar, tartışma, sınırlılıklar.
@@ -412,6 +429,7 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 | SARSA | **Kapsamda** — Q-Learning ile karşılaştırılacak. |
 | Kod dili | İsimler (değişken/fonksiyon/sınıf) İngilizce; **yorumlar ve docstring'ler Türkçe**. |
 | Arayüz | **Web — Seçenek A:** Python sunucu (FastAPI + WebSocket), tarayıcıda **Three.js** ile 3D sahne. Oyun mantığı yalnızca Python'da. |
+| Harita boyutu | level_01 8×8 (hata ayıklama), **level_02 12×12 (ana)**; Sprint 5'te 8/12/16 **ölçeklenme deneyi**. |
 | 3D kapsamı | **Minimal 3D:** basit geometriler, izometrik kamera; ışık/gölge cilası Sprint 4b'de. |
 | Öğrenmeyi izleme | **Ana özellik:** canlı eğitim modu + değer ısı haritası + keşif/sömürü işareti; ayrıca istenen bölüm (ör. "Bölüm 1234") yeniden simülasyonla izlenebilir. |
 
