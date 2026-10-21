@@ -10,6 +10,7 @@ import sys
 from collections import Counter
 
 from shadow_heist.agents.random_agent import RandomAgent
+from shadow_heist.config import EnvConfig
 from shadow_heist.env.grid_map import load_level
 from shadow_heist.env.stealth_env import Outcome, StealthEnv
 from shadow_heist.training.rollout import run_episode
@@ -23,8 +24,17 @@ def show_episode(env: StealthEnv, agent: RandomAgent, seed: int) -> None:
         action = agent.act(observation)
         observation, reward, terminated, truncated, info = env.step(action)
         done = terminated or truncated
-        slip = " (kaydı!)" if info["slipped"] else ""
-        print(f"Adım {info['step']:>3} | {action.name:<5}{slip} | ödül {reward:+.0f}")
+        notes = [
+            label
+            for key, label in (("slipped", "kaydı"), ("spotted", "GÖRÜLDÜ"), ("heard", "duyuldu"))
+            if info[key]
+        ]
+        guard = observation.guard
+        guard_text = f" | gardiyan: {guard.mode.value}, şüphe {guard.suspicion}" if guard else ""
+        note_text = f" ({', '.join(notes)})" if notes else ""
+        print(
+            f"Adım {info['step']:>3} | {action.name:<5}{note_text} | ödül {reward:+.0f}{guard_text}"
+        )
         print(env.render_ascii(), "\n")
     print(f"Sonuç: {info['outcome'].value}")
 
@@ -37,9 +47,11 @@ def main() -> None:
     parser.add_argument("--episodes", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--show", action="store_true", help="Tek bölümü adım adım göster")
+    parser.add_argument("--no-guard", action="store_true", help="Gardiyanı devre dışı bırak")
     args = parser.parse_args()
 
-    env = StealthEnv(load_level(args.level), seed=args.seed)
+    config = EnvConfig(guard_enabled=not args.no_guard)
+    env = StealthEnv(load_level(args.level), config, seed=args.seed)
     agent = RandomAgent(seed=args.seed)
 
     if args.show:
@@ -49,8 +61,11 @@ def main() -> None:
     results = [run_episode(env, agent) for _ in range(args.episodes)]
     outcomes = Counter(r.outcome for r in results)
     n = len(results)
-    print(f"Seviye: {args.level} | Bölüm: {n} | Seed: {args.seed}")
+    guard_text = "kapalı" if args.no_guard else "açık"
+    print(f"Seviye: {args.level} | Bölüm: {n} | Seed: {args.seed} | Gardiyan: {guard_text}")
     print(f"  Kaçış oranı       : {outcomes[Outcome.ESCAPED] / n:.1%}")
+    print(f"  Alarm (tespit)    : {outcomes[Outcome.DETECTED] / n:.1%}")
+    print(f"  Yakalanma         : {outcomes[Outcome.CAUGHT] / n:.1%}")
     print(f"  Zaman aşımı oranı : {outcomes[Outcome.TIMEOUT] / n:.1%}")
     print(f"  Hazineyi alma     : {sum(r.picked_item for r in results) / n:.1%}")
     print(f"  Ortalama getiri   : {sum(r.total_reward for r in results) / n:.1f}")

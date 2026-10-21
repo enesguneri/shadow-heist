@@ -20,17 +20,21 @@ def test_random_agent_is_reproducible():
 
 
 def test_random_episodes_finish_on_real_levels():
+    seen_outcomes = set()
     for level in ("level_01", "level_02"):
         env = StealthEnv(load_level(level), EnvConfig(max_steps=200), seed=0)
         agent = RandomAgent(seed=0)
-        for _ in range(20):
+        for _ in range(50):
             result = run_episode(env, agent)
-            assert result.outcome in (Outcome.ESCAPED, Outcome.TIMEOUT)
             assert 1 <= result.steps <= 200
+            seen_outcomes.add(result.outcome)
+    # Gardiyanlı haritalarda rastgele ajan er ya da geç görülür veya yakalanır.
+    assert seen_outcomes & {Outcome.DETECTED, Outcome.CAUGHT}
 
 
 def test_episode_result_matches_scripted_escape():
-    env = StealthEnv(load_level("level_01"), EnvConfig(slip_prob=0.0), seed=0)
+    config = EnvConfig(slip_prob=0.0, guard_enabled=False)
+    env = StealthEnv(load_level("level_01"), config, seed=0)
 
     class ScriptedAgent(RandomAgent):
         """level_01'de girişten hazineye ve geri dönen sabit rota."""

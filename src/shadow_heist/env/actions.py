@@ -1,4 +1,4 @@
-"""Eylem uzayı (A) ve ızgara üzerindeki konum tipi."""
+"""Eylem uzayı (A), yönler ve ızgara üzerindeki konum tipi."""
 
 from enum import IntEnum
 from typing import NamedTuple
@@ -12,6 +12,49 @@ class Position(NamedTuple):
 
     def moved(self, delta: tuple[int, int]) -> "Position":
         return Position(self.row + delta[0], self.col + delta[1])
+
+    def manhattan(self, other: "Position") -> int:
+        return abs(self.row - other.row) + abs(self.col - other.col)
+
+
+class Direction(IntEnum):
+    """Gardiyanın baktığı yön (pusula yönleri)."""
+
+    NORTH = 0
+    EAST = 1
+    SOUTH = 2
+    WEST = 3
+
+    @property
+    def delta(self) -> tuple[int, int]:
+        return DIRECTION_DELTAS[self]
+
+    @property
+    def arrow(self) -> str:
+        return "^>v<"[self]
+
+    @classmethod
+    def from_delta(cls, delta: tuple[int, int]) -> "Direction":
+        return _DELTA_TO_DIRECTION[delta]
+
+    @classmethod
+    def toward(cls, source: Position, target: Position) -> "Direction | None":
+        """Kaynaktan hedefe en çok yaklaştıran yön; eşitlikte dikey eksen seçilir."""
+        dr, dc = target.row - source.row, target.col - source.col
+        if dr == 0 and dc == 0:
+            return None
+        if abs(dr) >= abs(dc):
+            return cls.SOUTH if dr > 0 else cls.NORTH
+        return cls.EAST if dc > 0 else cls.WEST
+
+
+DIRECTION_DELTAS: dict[Direction, tuple[int, int]] = {
+    Direction.NORTH: (-1, 0),
+    Direction.EAST: (0, 1),
+    Direction.SOUTH: (1, 0),
+    Direction.WEST: (0, -1),
+}
+_DELTA_TO_DIRECTION = {delta: direction for direction, delta in DIRECTION_DELTAS.items()}
 
 
 class Action(IntEnum):

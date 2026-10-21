@@ -16,6 +16,8 @@ class StepEvents:
     bumped_wall: bool = False
     picked_item: bool = False
     escaped: bool = False
+    spotted: bool = False  # Gardiyan hırsızı fark etti (şüphe arttı).
+    caught: bool = False  # Alarm verildi ya da gardiyan hırsızla aynı hücreye girdi.
 
 
 def compute_reward(events: StepEvents, config: RewardConfig) -> float:
@@ -26,4 +28,8 @@ def compute_reward(events: StepEvents, config: RewardConfig) -> float:
         reward += config.item_pickup
     if events.escaped:
         reward += config.escape
+    if events.spotted:
+        reward += config.spotted
+    if events.caught:
+        reward += config.caught
     return reward

@@ -18,6 +18,49 @@ class RewardConfig:
     wall_bump: float = -3.0  # Duvara çarpmanın ek cezası: anlamsız eylemleri caydırır.
     item_pickup: float = 50.0  # Ara hedef: hazineyi almak.
     escape: float = 200.0  # Asıl hedef: hazineyle çıkışa ulaşmak (bölüm biter).
+    spotted: float = -20.0  # Gardiyan gördü, şüphe arttı: riskli davranışa erken sinyal.
+    caught: float = -200.0  # Alarm ya da yakalanma (bölüm biter).
+
+
+@dataclass(frozen=True)
+class GuardConfig:
+    """Reaktif gardiyanın algı ve davranış parametreleri."""
+
+    # --- Görme ---
+    vision_range: float = 4.0  # Görüş menzili (hücre, Öklid mesafesi).
+    fov_degrees: float = 90.0  # Görüş konisinin toplam açısı.
+    detect_prob_near: float = 1.0  # Bitişik hücrede görülme olasılığı.
+    detect_prob_far: float = 0.4  # Menzil sınırında görülme olasılığı (arası doğrusal).
+    shadow_factor: float = 0.3  # Gölgedeki hırsızın görülme olasılığı çarpanı.
+    # --- Duyma ---
+    hearing_radius: int = 2  # Hareket sesinin duyulabildiği Manhattan mesafesi.
+    hearing_prob: float = 0.5  # Menzil içindeki bir sesin duyulma olasılığı.
+    # --- Şüphe metresi ---
+    alarm_threshold: int = 2  # Şüphe bu değere ulaşınca alarm (bölüm biter).
+    suspicion_decay_steps: int = 10  # Bu kadar adım görmezse şüphe 1 azalır.
+    # --- Devriye ve araştırma ---
+    pause_prob: float = 0.10  # Devriyede durup etrafa bakma olasılığı.
+    wander_prob: float = 0.05  # Devriyede rastgele bir komşuya sapma olasılığı.
+    investigate_linger: int = 3  # Araştırdığı noktada etrafa bakarak bekleyeceği adım.
+
+    def __post_init__(self) -> None:
+        probabilities = {
+            "detect_prob_near": self.detect_prob_near,
+            "detect_prob_far": self.detect_prob_far,
+            "shadow_factor": self.shadow_factor,
+            "hearing_prob": self.hearing_prob,
+            "pause_prob": self.pause_prob,
+            "wander_prob": self.wander_prob,
+        }
+        for name, value in probabilities.items():
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} [0, 1] aralığında olmalı, verilen: {value}")
+        if self.pause_prob + self.wander_prob > 1.0:
+            raise ValueError("pause_prob + wander_prob en fazla 1 olabilir")
+        if not 0.0 < self.fov_degrees <= 360.0:
+            raise ValueError(f"fov_degrees (0, 360] aralığında olmalı: {self.fov_degrees}")
+        if self.vision_range <= 0 or self.alarm_threshold < 1:
+            raise ValueError("vision_range pozitif, alarm_threshold en az 1 olmalı")
 
 
 @dataclass(frozen=True)
@@ -26,7 +69,9 @@ class EnvConfig:
 
     max_steps: int = 300  # Bu sınıra ulaşan bölüm "zaman aşımı" (truncation) ile kesilir.
     slip_prob: float = 0.05  # Hareketin istenen yöne dik bir yöne kayma olasılığı.
+    guard_enabled: bool = True  # Kapatılırsa haritadaki 'G' yok sayılır (deney/test için).
     rewards: RewardConfig = field(default_factory=RewardConfig)
+    guard: GuardConfig = field(default_factory=GuardConfig)
 
     def __post_init__(self) -> None:
         if self.max_steps <= 0:
