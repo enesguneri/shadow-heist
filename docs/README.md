@@ -17,6 +17,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 |---|---|---|
 | 01 | [Pekiştirmeli Öğrenmenin Temelleri](concepts/01-rl-fundamentals.md) | Arka Plan / Literatür |
 | 02 | [Ortam Tasarımı: Geçişler, Bölümler ve Ödüller](concepts/02-environment-and-rewards.md) | Yöntem / Ortam ve MDP |
+| 03 | [Reaktif Gardiyan, Algı Modeli ve Gözlemlenebilirlik](concepts/03-reactive-guard-and-observability.md) | Yöntem / Rakip Modeli; Tartışma |
 
 ### Sprint günlükleri
 
@@ -24,6 +25,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 |---|---|---|
 | 0 | [Proje İskeleti](sprints/sprint-0.md) | ✅ |
 | 1 | [Ortam Çekirdeği](sprints/sprint-1.md) | ✅ |
+| 2 | [Reaktif Gardiyan](sprints/sprint-2.md) | ✅ |
 
 ## Rapora Eşleme (taslak)
 

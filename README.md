@@ -33,7 +33,7 @@ ruff check .
 |---|---|---|
 | 0 | Proje iskeleti | ✅ |
 | 1 | Ortam çekirdeği | ✅ |
-| 2 | Reaktif gardiyan | ⏳ |
+| 2 | Reaktif gardiyan | ✅ |
 | 3 | Q-Learning ajanı ve eğitim | ⏳ |
 | 4a | Sunucu ve işlevsel web arayüzü | ⏳ |
 | 4b | Görsel cila | ⏳ |

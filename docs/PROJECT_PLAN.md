@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 1 tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 2 tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -214,6 +214,7 @@ shadow-heist/
 │   │   ├── grid_map.py         # Harita okuma, duvar/gölge/hazine/çıkış
 │   │   ├── vision.py           # Görüş konisi + Bresenham line-of-sight
 │   │   ├── guard.py            # Reaktif, stokastik gardiyan FSM'i
+│   │   ├── pathfinding.py      # Gardiyan için önbellekli BFS (hırsız kullanmaz)
 │   │   ├── rewards.py          # Ödül hesaplama (tek yerde, ayarlanabilir)
 │   │   ├── state_encoder.py    # Ham durum → ayrık Q-tablosu anahtarı
 │   │   └── stealth_env.py      # reset / step API
