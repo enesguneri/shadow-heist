@@ -10,6 +10,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | [AI_DEVELOPER_INSTRUCTIONS.md](AI_DEVELOPER_INSTRUCTIONS.md) | Geliştirme ve çalışma kuralları |
 | [concepts/](concepts/) | Pekiştirmeli öğrenme kavram notları (sezgi + formül + projedeki karşılığı) |
 | [sprints/](sprints/) | Sprint günlükleri: ne yapıldı, neden, nasıl doğrulandı |
+| [literature/](literature/) | Part 1 raporu: literatür notları ve rapor yapı planı |
 
 ### Kavram notları
 
