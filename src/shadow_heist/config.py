@@ -78,3 +78,28 @@ class EnvConfig:
             raise ValueError(f"max_steps pozitif olmalı, verilen: {self.max_steps}")
         if not 0.0 <= self.slip_prob <= 1.0:
             raise ValueError(f"slip_prob [0, 1] aralığında olmalı, verilen: {self.slip_prob}")
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    """Q-Learning eğitiminin hiperparametreleri."""
+
+    episodes: int = 20_000
+    alpha: float = 0.1  # Öğrenme oranı: tahmin, her güncellemede hedefe ne kadar yaklaşır.
+    gamma: float = 0.98  # İndirim faktörü: uzaktaki ödüllerin bugünkü ağırlığı.
+    epsilon_start: float = 1.0  # Başta tamamen keşif.
+    epsilon_end: float = 0.05  # Sonda ara sıra keşif.
+    epsilon_decay_fraction: float = 0.8  # ε, eğitimin bu oranı boyunca üstel olarak azalır.
+    seed: int = 0
+
+    def __post_init__(self) -> None:
+        if self.episodes <= 0:
+            raise ValueError(f"episodes pozitif olmalı, verilen: {self.episodes}")
+        if not 0.0 < self.alpha <= 1.0:
+            raise ValueError(f"alpha (0, 1] aralığında olmalı, verilen: {self.alpha}")
+        if not 0.0 <= self.gamma <= 1.0:
+            raise ValueError(f"gamma [0, 1] aralığında olmalı, verilen: {self.gamma}")
+        if not 0.0 < self.epsilon_end <= self.epsilon_start <= 1.0:
+            raise ValueError("0 < epsilon_end <= epsilon_start <= 1 olmalı")
+        if not 0.0 < self.epsilon_decay_fraction <= 1.0:
+            raise ValueError("epsilon_decay_fraction (0, 1] aralığında olmalı")
