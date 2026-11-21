@@ -29,6 +29,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | 1 | [Ortam Çekirdeği](sprints/sprint-1.md) | ✅ |
 | 2 | [Reaktif Gardiyan](sprints/sprint-2.md) | ✅ |
 | 3a | [Q-Learning Ajanı ve Eğitim](sprints/sprint-3a.md) | ✅ |
+| 3b | [Öğrenmeyi İzleme Altyapısı](sprints/sprint-3b.md) | ✅ |
 
 ## Rapora Eşleme (taslak)
 

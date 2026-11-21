@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 3a tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 3b tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -368,7 +368,7 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 - **DoD:** level_01'de greedy başarı oranı **≥ %80**, level_02'de **≥ %60**; Random ≈ %0 ve en kısa yol ajanından anlamlı derecede iyi.
 - **Sonuç:** level_01 %94.4, level_02 %99.0 (en kısa yol ajanı %19.9 / %21.0).
 
-### 📼 Sprint 3b — Öğrenmeyi İzleme Altyapısı (arayüzsüz)
+### 📼 Sprint 3b — Öğrenmeyi İzleme Altyapısı (arayüzsüz) ✅ (21.11.2026)
 - `checkpoints.py`, `episode_log.py`, `recorder.py`, `replay.py`, `value_map.py`.
 - **Testler:** **yeniden simülasyon doğruluğu** (replay ile üretilen bölüm N'in özeti, eğitimdeki özetle birebir aynı), ısı haritası birleştirme.
 - **DoD:** Eğitimden sonra istenen herhangi bir bölüm adım adım yeniden üretilebiliyor; testler yeşil.
