@@ -15,6 +15,7 @@ from shadow_heist.env.guard import GuardMode
 from shadow_heist.env.stealth_env import Observation
 
 StateKey = tuple[int, ...]
+STATE_SIZE = 7  # Durum demetinin uzunluğu (boş tablo kaydedilirken dizi şekli için gerekli).
 
 NEAR_RANGE = 2  # Bu mesafeye kadar "yakın", ötesi "uzak".
 NO_GUARD = (0, 0, -1, 0)  # Haritada gardiyan yoksa kullanılan sabit gardiyan kısmı.

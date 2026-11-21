@@ -1,7 +1,7 @@
 """Kaydedilmiş bir Q-tablosunu karşılaştırma ajanlarıyla birlikte değerlendirir.
 
 Kullanım:
-    python -m shadow_heist.cli.evaluate --model models/level_01_seed0.npz --level level_01
+    python -m shadow_heist.cli.evaluate --model models/level_01_seed0/q_final.npz --level level_01
 """
 
 import argparse

@@ -2,24 +2,25 @@
 
 Kullanım:
     python -m shadow_heist.cli.train --level level_01 --episodes 20000 --seed 0
+
+Çıktılar `models/<seviye>_seed<tohum>/` klasörüne yazılır (bkz. `training/run_files.py`).
 """
 
 import argparse
-import csv
 import sys
 import time
 from collections import deque
 
-from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.agents.random_agent import RandomAgent
 from shadow_heist.agents.shortest_path_agent import ShortestPathAgent
 from shadow_heist.config import EnvConfig, TrainConfig
-from shadow_heist.env.grid_map import MAPS_DIR, load_level
-from shadow_heist.env.stealth_env import Outcome, StealthEnv
+from shadow_heist.env.grid_map import load_level
+from shadow_heist.env.stealth_env import Outcome
+from shadow_heist.training.checkpoints import CheckpointStore
+from shadow_heist.training.episode_log import save_history
 from shadow_heist.training.evaluator import evaluate
-from shadow_heist.training.trainer import EpisodeRecord, train
-
-ROOT = MAPS_DIR.parent
+from shadow_heist.training.run_files import RunFiles, RunInfo
+from shadow_heist.training.trainer import EpisodeRecord, make_run, train
 
 
 def main() -> None:
@@ -32,14 +33,18 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--eval-episodes", type=int, default=1000)
     parser.add_argument("--report-every", type=int, default=1000)
+    parser.add_argument("--checkpoint-every", type=int, default=1000)
     parser.add_argument("--no-guard", action="store_true", help="Gardiyansız eğit")
     args = parser.parse_args()
 
     grid = load_level(args.level)
     env_config = EnvConfig(guard_enabled=not args.no_guard)
     config = TrainConfig(episodes=args.episodes, alpha=args.alpha, gamma=args.gamma, seed=args.seed)
-    env = StealthEnv(grid, env_config, seed=config.seed)
-    agent = QLearningAgent(alpha=config.alpha, gamma=config.gamma, seed=config.seed + 1)
+    env, agent = make_run(grid, env_config, config)
+
+    files = RunFiles.for_run(args.level, config.seed, env_config.guard_enabled)
+    files.save_info(RunInfo(args.level, env_config.guard_enabled, config, args.checkpoint_every))
+    store = CheckpointStore(every=args.checkpoint_every, directory=files.checkpoint_dir)
 
     window: deque[EpisodeRecord] = deque(maxlen=args.report_every)
     started = time.perf_counter()
@@ -58,24 +63,15 @@ def main() -> None:
             f" | durum {len(agent.q_table):>6} | {time.perf_counter() - started:6.1f} sn"
         )
 
-    guard_text = "kapalı" if args.no_guard else "açık"
+    guard_text = "açık" if env_config.guard_enabled else "kapalı"
     print(
         f"Eğitim: {args.level}, {config.episodes} bölüm, seed {config.seed}, gardiyan {guard_text}"
     )
-    history = train(env, agent, config, on_episode=report)
+    history = train(env, agent, config, on_episode=report, checkpoints=store)
 
-    suffix = "_noguard" if args.no_guard else ""
-    model_path = ROOT / "models" / f"{args.level}{suffix}_seed{config.seed}.npz"
-    history_path = ROOT / "results" / f"{args.level}{suffix}_seed{config.seed}_history.csv"
-    agent.save(model_path)
-    with history_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["episode", "total_reward", "steps", "outcome", "picked_item", "epsilon"])
-        for r in history:
-            writer.writerow(
-                [r.episode, r.total_reward, r.steps, r.outcome.value, int(r.picked_item), r.epsilon]
-            )
-    print(f"\nModel: {model_path}\nGeçmiş: {history_path}")
+    agent.save(files.model_path)
+    save_history(files.history_path, history)
+    print(f"\nÇıktı klasörü: {files.directory}")
 
     print(f"\nDeğerlendirme ({args.eval_episodes} bölüm, keşif kapalı):")
     for candidate in (agent, ShortestPathAgent(grid), RandomAgent(seed=config.seed)):

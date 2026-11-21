@@ -19,7 +19,7 @@ import numpy as np
 
 from shadow_heist.agents.base_agent import Agent
 from shadow_heist.env.actions import NUM_ACTIONS, Action
-from shadow_heist.env.state_encoder import StateKey, encode
+from shadow_heist.env.state_encoder import STATE_SIZE, StateKey, encode
 from shadow_heist.env.stealth_env import Observation
 
 
@@ -40,6 +40,8 @@ class QLearningAgent(Agent):
         self.rng = np.random.default_rng(seed)
         # Q-tablosu: yalnızca ziyaret edilen durumlar için satır tutulur (seyrek tablo).
         self.q_table: dict[StateKey, np.ndarray] = {}
+        # Her durumdan kaç kez öğrenildiği: ısı haritasında durumları ağırlıklandırmak için.
+        self.visits: dict[StateKey, int] = {}
         self.last_action_explored = False  # Son seçilen eylem keşif miydi? (arayüz için)
 
     # ------------------------------------------------------------- değerler
@@ -89,7 +91,9 @@ class QLearningAgent(Agent):
         terminated: bool,
     ) -> float:
         """Tek bir geçişten öğrenir ve TD hatasını döndürür."""
-        values = self.q_values(encode(observation))
+        state = encode(observation)
+        self.visits[state] = self.visits.get(state, 0) + 1
+        values = self.q_values(state)
         future = 0.0 if terminated else float(self.q_values(encode(next_observation)).max())
         td_error = reward + self.gamma * future - values[action]
         values[action] += self.alpha * td_error
@@ -98,9 +102,12 @@ class QLearningAgent(Agent):
     # ------------------------------------------------------- kaydet / yükle
     def save(self, path: Path | str) -> None:
         """Q-tablosunu `.npz` olarak kaydeder (pickle değil: dosya açılırken kod çalışmaz)."""
-        states = np.array(list(self.q_table), dtype=np.int16).reshape(len(self.q_table), -1)
+        states = np.array(list(self.q_table), dtype=np.int16).reshape(len(self.q_table), STATE_SIZE)
         values = np.array(list(self.q_table.values())).reshape(len(self.q_table), NUM_ACTIONS)
-        np.savez_compressed(path, states=states, values=values, alpha=self.alpha, gamma=self.gamma)
+        visits = np.array([self.visits.get(s, 0) for s in self.q_table], dtype=np.int64)
+        np.savez_compressed(
+            path, states=states, values=values, visits=visits, alpha=self.alpha, gamma=self.gamma
+        )
 
     @classmethod
     def load(cls, path: Path | str, seed: int | None = None) -> "QLearningAgent":
@@ -108,6 +115,10 @@ class QLearningAgent(Agent):
             agent = cls(
                 alpha=float(data["alpha"]), gamma=float(data["gamma"]), epsilon=0.0, seed=seed
             )
-            for state, values in zip(data["states"], data["values"], strict=True):
-                agent.q_table[tuple(int(x) for x in state)] = values.astype(float)
+            visits = data["visits"] if "visits" in data else np.zeros(len(data["states"]))
+            for state, values, count in zip(data["states"], data["values"], visits, strict=True):
+                key = tuple(int(x) for x in state)
+                agent.q_table[key] = values.astype(float)
+                if count:
+                    agent.visits[key] = int(count)
         return agent
