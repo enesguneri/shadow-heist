@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Heist Wireframes</title>
+<style>
+  /* Renksiz tel kafes: yalnızca gri tonlar. Renk ve yazı tipi 7. konuda seçilecek. */
+  :root {
+    --paper: #ffffff; --bg: #ececec; --line: #9a9a9a; --soft: #d6d6d6; --fill: #f4f4f4;
+    --mid: #b8b8b8; --ink: #222; --muted: #666;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .doc { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 20px; max-width: 760px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
+  nav.toc a { color: var(--ink); text-decoration: none; border: 1px solid var(--line);
+              background: var(--paper); padding: 4px 10px; border-radius: 3px; }
+  section.screen { margin-bottom: 44px; }
+  section.screen > h2 { font-size: 16px; margin: 0 0 2px; }
+  section.screen > p.ref { margin: 0 0 10px; color: var(--muted); }
+  .notes { margin: 10px 0 0; padding-left: 20px; color: var(--ink); max-width: 900px; }
+  .notes li { margin: 2px 0; }
+
+  /* ---- Ekran çerçevesi: 16:9, 1366×768 oranında ---- */
+  .frame { background: var(--paper); border: 1px solid var(--line); aspect-ratio: 1366 / 768;
+           display: grid; grid-template-rows: 40px 1fr 48px; position: relative; overflow: hidden;
+           min-width: 960px; }
+  .scroll { overflow-x: auto; }
+  .top { display: flex; align-items: center; gap: 16px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; letter-spacing: .02em; }
+  .tabs { display: flex; gap: 2px; }
+  .tab { padding: 5px 12px; border: 1px solid var(--line); border-bottom: none; color: var(--muted);
+         border-radius: 3px 3px 0 0; margin-top: 10px; background: var(--fill); }
+  .tab.on { color: var(--ink); background: var(--paper); font-weight: 600; }
+  .runsel { margin-left: auto; border: 1px solid var(--line); padding: 3px 8px; border-radius: 3px; }
+  .runsel::after { content: " ▾"; }
+  .conn { font-size: 11px; color: var(--muted); }
+
+  .main { display: grid; grid-template-columns: 65% 35%; min-height: 0; }
+  .scene { position: relative; border-right: 1px solid var(--line); background: var(--fill);
+           display: grid; place-items: center; min-height: 0; }
+  .scene-label { position: absolute; top: 8px; left: 10px; color: var(--muted); font-size: 11px; }
+  .badge { position: absolute; top: 8px; right: 10px; border: 1px solid var(--ink); padding: 2px 8px;
+           font-size: 11px; background: var(--paper); }
+  .layers { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; align-items: center;
+            background: var(--paper); border: 1px solid var(--line); padding: 4px 8px; font-size: 11px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+  .seg span { padding: 2px 7px; border-right: 1px solid var(--line); }
+  .seg span:last-child { border-right: none; }
+  .seg span.on { background: var(--ink); color: var(--paper); }
+  .legend { position: absolute; right: 10px; bottom: 10px; background: var(--paper); border: 1px solid var(--line);
+            padding: 4px 8px; font-size: 10px; display: grid; grid-template-columns: auto 90px auto; gap: 6px; align-items: center; }
+  .legend .bar { height: 8px; background: linear-gradient(90deg, #333, #fff, #333); border: 1px solid var(--line); }
+
+  /* ---- Harita çizimi (izometrik 3D sahnenin yerini tutan düz kroki) ---- */
+  .map { display: grid; gap: 1px; width: min(72%, 420px); aspect-ratio: 1; }
+  .cell { position: relative; background: var(--paper); border: 1px solid var(--soft); display: grid;
+          place-items: center; font-size: 10px; color: var(--muted); }
+  .cell.wall { background: #3c3c3c; border-color: #3c3c3c; }
+  .cell.shadow { background: #e2e2e2; }
+  .cell.vision { background-image: repeating-linear-gradient(45deg, transparent 0 3px, #9d9d9d 3px 4px); }
+  .cell.unknown { background-image: repeating-linear-gradient(-45deg, transparent 0 4px, #d0d0d0 4px 5px); }
+  .tok { width: 70%; height: 70%; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+         font-size: 10px; }
+  .tok.thief { background: var(--paper); border: 2px solid var(--ink); }
+  .tok.thief.ring { outline: 2px dashed var(--ink); outline-offset: 2px; }
+  .tok.guard { background: var(--ink); color: var(--paper); }
+  .tok.item { border-radius: 2px; border: 2px solid var(--ink); width: 50%; height: 50%; }
+  .arrow { font-size: 12px; color: var(--ink); }
+
+  /* ---- Sağ panel ---- */
+  .panel { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-height: 0; }
+  .box { border: 1px solid var(--line); border-radius: 3px; padding: 8px 10px; }
+  .box h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+  .kv div b { display: block; font-size: 15px; }
+  .kv div span { color: var(--muted); font-size: 11px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--ink); border-radius: 3px; padding: 3px 10px; background: var(--paper); }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn.ghost { border-color: var(--line); color: var(--muted); }
+  .input { border: 1px solid var(--line); border-radius: 3px; padding: 2px 8px; min-width: 70px; color: var(--muted); }
+  .field { display: grid; grid-template-columns: 90px 1fr; gap: 6px; align-items: center; margin: 4px 0; }
+  .tag { border: 1.5px solid var(--ink); padding: 1px 8px; font-weight: 700; font-size: 11px; letter-spacing: .05em; }
+  .tag.inv { background: var(--ink); color: var(--paper); }
+  .meter { display: inline-flex; gap: 2px; }
+  .meter i { width: 16px; height: 8px; border: 1px solid var(--ink); }
+  .meter i.on { background: var(--ink); }
+  .q { display: grid; grid-template-columns: 52px 1fr 44px; gap: 3px 6px; align-items: center; font-size: 11px; }
+  .q .track { height: 10px; border: 1px solid var(--line); position: relative; }
+  .q .track i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--soft); }
+  .q .track.chosen i { background: var(--ink); }
+  .chart { height: 64px; border: 1px solid var(--line); position: relative; background:
+           repeating-linear-gradient(0deg, transparent 0 15px, #eee 15px 16px); }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .chart .lbl { position: absolute; left: 4px; top: 2px; font-size: 10px; color: var(--muted); }
+  .chart .cursor { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--ink); }
+  table.list { width: 100%; border-collapse: collapse; font-size: 11px; }
+  table.list th, table.list td { border-bottom: 1px solid var(--soft); padding: 2px 4px; text-align: right; }
+  table.list th:nth-child(2), table.list td:nth-child(2) { text-align: left; }
+  table.list tr.sel td { background: var(--fill); font-weight: 600; }
+  .eps { height: 6px; border: 1px solid var(--line); position: relative; }
+  .eps i { position: absolute; inset: 0 auto 0 0; background: var(--mid); }
+  .muted { color: var(--muted); }
+  .small { font-size: 11px; }
+
+  /* ---- Alt oynatma çubuğu ---- */
+  .bottom { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+  .bottom.off { color: var(--mid); }
+  .timeline { flex: 1; height: 22px; position: relative; }
+  .timeline .rail { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--mid); }
+  .timeline .done { position: absolute; left: 0; top: 10px; height: 2px; background: var(--ink); }
+  .timeline .knob { position: absolute; top: 5px; width: 12px; height: 12px; border-radius: 50%;
+                    background: var(--paper); border: 2px solid var(--ink); margin-left: -6px; }
+  .timeline .ev { position: absolute; top: 0; font-size: 10px; margin-left: -4px; }
+
+  /* ---- Katmanlar: yükleniyor, diyalog, sonuç ---- */
+  .overlay { position: absolute; inset: 0; background: rgba(255,255,255,.72); display: grid; place-items: center; }
+  .dialog { background: var(--paper); border: 1.5px solid var(--ink); padding: 16px 18px; width: 380px;
+            box-shadow: 4px 4px 0 var(--mid); }
+  .dialog h3 { margin: 0 0 8px; font-size: 15px; }
+  .dialog .row { justify-content: flex-end; margin-top: 12px; }
+  .spinner { width: 22px; height: 22px; border: 3px solid var(--soft); border-top-color: var(--ink); border-radius: 50%; }
+  .banner { position: absolute; top: 40px; left: 0; right: 0; background: var(--ink); color: var(--paper);
+            padding: 6px 12px; font-size: 12px; display: flex; gap: 12px; align-items: center; z-index: 2; }
+  .empty { text-align: center; max-width: 380px; color: var(--muted); }
+  .empty b { color: var(--ink); display: block; font-size: 15px; margin-bottom: 6px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; background: var(--fill);
+         border: 1px solid var(--soft); padding: 0 4px; }
+  .pin { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+         background: var(--ink); color: var(--paper); font-size: 10px; font-weight: 700; }
+  .pin.abs { position: absolute; z-index: 3; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Shadow Heist: wireframes</h1>
+  <p class="lead">Sprint 4a, konu 6. Renksiz tel kafes taslakları: yalnızca yerleşim, içerik ve akış.
+    Renk, yazı tipi ve 3D görünüm sonraki konularda. Ortadaki düz harita krokisi, gerçekte izometrik
+    3D sahnenin (Three.js) yerini tutuyor. Siyah numaralı işaretler sayfanın altındaki notlara karşılık gelir.</p>
+
+  <nav class="toc">
+    <a href="#s1">1 · Live training: setup</a>
+    <a href="#s2">2 · Live training: running</a>
+    <a href="#s3">3 · Live training: finished</a>
+    <a href="#s4">4 · Episode viewer</a>
+    <a href="#s5">5 · Episode viewer: loading</a>
+    <a href="#s6">6 · Trained agent</a>
+    <a href="#s7">7 · Human</a>
+    <a href="#s8">8 · Empty, error and confirm states</a>
+  </nav>
+
+  <!-- 1 ------------------------------------------------------------------ -->
+  <section class="screen" id="s1">
+    <h2>1 · Live training: setup (no training running)</h2>
+    <p class="ref">Kararlar 1.1–1.3, 2.2, 2.4</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab on">Live training</span><span class="tab">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><span class="scene-label">3D scene (isometric) · map preview</span>
+          <div class="map" data-level="2" data-thief="1,1" data-guard="9,6"></div>
+        </div>
+        <div class="panel">
+          <div class="box"><h4>New training run <span class="pin">1</span></h4>
+            <div class="field"><span>Level</span><span class="seg"><span>level_01 · 8×8</span><span class="on">level_02 · 12×12</span></span></div>
+            <div class="field"><span>Guard</span><span class="seg"><span class="on">On</span><span>Off</span></span></div>
+            <div class="field"><span>Episodes</span><span class="input">50 000</span></div>
+            <div class="field"><span>Seed</span><span class="input">0</span></div>
+            <p class="small muted" style="margin:6px 0 0">α 0.1 · γ 0.98 · ε 1.0 → 0.05 (defaults; tuned from the CLI in Sprint 5)</p>
+            <p class="small muted" style="margin:2px 0 0">Saves to <code>models/level_02_seed0/</code> <span class="pin">2</span></p>
+          </div>
+          <div class="box"><h4>Speed</h4>
+            <span class="seg"><span>Watch every episode</span><span class="on">Sample</span><span>Full speed</span></span>
+            <span class="small muted">&nbsp;every <span class="seg"><span>100</span><span class="on">1000</span></span></span>
+          </div>
+          <div class="row"><span class="btn primary">Start training</span></div>
+          <p class="small muted" style="margin:0">Charts, Q-values and status appear once training starts.</p>
+        </div>
+      </div>
+      <div class="bottom off">⏮ ▶ ⏭ · playback is idle</div>
+    </div></div>
+    <ol class="notes">
+      <li>Yalnızca harita, gardiyan, bölüm sayısı ve seed seçiliyor; hiperparametreler sabit (2.2).</li>
+      <li>Klasör zaten varsa Start'a basınca önce onay penceresi çıkar (ekran 8c).</li>
+    </ol>
+  </section>
+
+  <!-- 2 ------------------------------------------------------------------ -->
+  <section class="screen" id="s2">
+    <h2>2 · Live training: running (Sample, every 1000)</h2>
+    <p class="ref">Kararlar 2.1, 2.3, 2.5, 5.1–5.7</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab on">Live training</span><span class="tab">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><span class="scene-label">3D scene · showing sampled episode 22 000</span>
+          <span class="badge">EXPLORE</span>
+          <div class="map" data-level="2" data-thief="5,4" data-guard="9,6" data-ring="1" data-vision="1" data-heat="1"></div>
+          <div class="layers"><span>Heatmap <span class="pin">3</span></span>
+            <span class="seg"><span>Off</span><span>Before</span><span>After</span><span class="on">Auto</span></span>
+            <span>Arrows</span><span class="seg"><span class="on">Off</span><span>On</span></span></div>
+          <div class="legend"><span>−200</span><span class="bar"></span><span>+200</span></div>
+        </div>
+        <div class="panel">
+          <div class="box"><h4>Training</h4>
+            <div class="row" style="justify-content:space-between"><b>Episode 23 410 / 50 000</b><span class="muted small">≈ 410 ep/s</span></div>
+            <div class="row small" style="margin-top:4px"><span>ε 0.43</span><div class="eps" style="flex:1"><i style="width:43%"></i></div></div>
+            <div class="row" style="margin-top:6px">
+              <span class="seg"><span>Watch</span><span class="on">Sample</span><span>Full speed</span></span>
+              <span class="btn">Pause</span><span class="btn">Stop</span></div>
+          </div>
+          <div class="box"><h4>Last 200 episodes <span class="pin">4</span></h4>
+            <div class="chart" data-chart="outcomes"><span class="lbl">escaped · detected/caught · timeout (%)</span></div>
+            <div class="chart" data-chart="return" style="margin-top:6px"><span class="lbl">mean return</span></div>
+          </div>
+          <div class="box"><h4>Step 18 · return 41.0</h4>
+            <div class="row small"><span>Guard</span><span class="tag">PATROL</span><span>Suspicion</span><span class="meter"><i class="on"></i><i></i></span></div>
+          </div>
+          <div class="box"><h4>Q(s, ·) for the next move <span class="pin">5</span></h4><div class="q" data-q="UP:62:c,DOWN:18,LEFT:35,RIGHT:88:b,WAIT:40"></div></div>
+        </div>
+      </div>
+      <div class="bottom">⏸ <span class="small muted">sampled episode 22 000 · step 18 / 46 · speed</span> <span class="seg"><span>1×</span><span class="on">2×</span><span>4×</span></span>
+        <div class="timeline"><div class="rail"></div><div class="done" style="width:39%"></div><div class="knob" style="left:39%"></div></div></div>
+    </div></div>
+    <ol class="notes" start="3">
+      <li>Auto: hırsız hazineyi alana kadar "before", sonra "after" fazı. Taralı hücreler = hiç ziyaret edilmemiş (5.3). Hücre üzerine gelince V, ziyaret ve durum sayısı (5.4).</li>
+      <li>İki ayrı grafik; ε grafikte değil, üstteki sayı ve ince çubukta (2.5).</li>
+      <li>Dolu çubuk = seçilen eylem, ★ = açgözlü en iyi eylem. Burada ikisi farklı, yani bu bir EXPLORE hamlesi (5.7). Hırsızın etrafındaki kesikli halka da aynı şeyi söyler (5.6).</li>
+    </ol>
+  </section>
+
+  <!-- 3 ------------------------------------------------------------------ -->
+  <section class="screen" id="s3">
+    <h2>3 · Live training: finished (automatic evaluation)</h2>
+    <p class="ref">Kararlar 2.3, 2.6</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab on">Live training</span><span class="tab">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><span class="scene-label">3D scene · final value map (after treasure)</span>
+          <div class="map" data-level="2" data-heat="1" data-arrows="1"></div>
+          <div class="layers"><span>Heatmap</span><span class="seg"><span>Off</span><span>Before</span><span class="on">After</span><span>Auto</span></span>
+            <span>Arrows</span><span class="seg"><span>Off</span><span class="on">On</span></span></div>
+          <div class="legend"><span>−200</span><span class="bar"></span><span>+200</span></div>
+        </div>
+        <div class="panel">
+          <div class="box"><h4>Training complete</h4>
+            <p style="margin:0">50 000 episodes · 2 min 04 s · saved to <code>models/level_02_seed0/</code></p>
+          </div>
+          <div class="box"><h4>Greedy evaluation · 1000 episodes <span class="pin">6</span></h4>
+            <table class="list"><tr><th></th><th>Agent</th><th>Escape</th><th>Detected</th><th>Steps</th></tr>
+              <tr class="sel"><td></td><td>Q-learning</td><td>99.0%</td><td>…</td><td>46.0</td></tr>
+              <tr><td></td><td>Shortest path</td><td>21.0%</td><td>…</td><td>17.2</td></tr>
+              <tr><td></td><td>Random</td><td>0.0%</td><td>…</td><td>…</td></tr></table>
+          </div>
+          <div class="box"><h4>Whole run</h4><div class="chart" data-chart="outcomes"><span class="lbl">outcome rate over 50 000 episodes</span></div></div>
+          <div class="row"><span class="btn primary">Open in Episode viewer</span><span class="btn">Watch trained agent</span><span class="btn ghost">New run</span></div>
+          <p class="small muted" style="margin:0">If stopped early: “Stopped at episode 23 410 · saved as incomplete”.</p>
+        </div>
+      </div>
+      <div class="bottom off">⏮ ▶ ⏭ · playback is idle</div>
+    </div></div>
+    <ol class="notes" start="6">
+      <li>Tablodaki sayılar Sprint 3a sonuçlarından alındı, “…” olanlar burada yer tutucu.</li>
+    </ol>
+  </section>
+
+  <!-- 4 ------------------------------------------------------------------ -->
+  <section class="screen" id="s4">
+    <h2>4 · Episode viewer</h2>
+    <p class="ref">Kararlar 3.1–3.6</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab">Live training</span><span class="tab on">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_01 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><span class="scene-label">3D scene · episode 914</span>
+          <span class="badge">as of episode 914 <span class="pin">7</span></span>
+          <div class="map" data-level="1" data-thief="2,5" data-guard="5,3" data-ring="1" data-vision="1" data-heat="1"></div>
+          <div class="layers"><span>Heatmap</span><span class="seg"><span>Off</span><span>Before</span><span>After</span><span class="on">Auto</span></span>
+            <span>Arrows</span><span class="seg"><span class="on">Off</span><span>On</span></span></div>
+          <div class="legend"><span>−200</span><span class="bar"></span><span>+200</span></div>
+        </div>
+        <div class="panel">
+          <div class="box"><h4>Whole run · click to open an episode <span class="pin">8</span></h4>
+            <div class="chart" data-chart="outcomes"><span class="lbl">outcome rate</span><span class="cursor" style="left:5%"></span></div>
+          </div>
+          <div class="row"><span class="btn">First escape</span><span class="btn">First treasure pickup</span><span class="btn">Last episode</span><span class="input">Go to episode…</span></div>
+          <div class="box" style="flex:1; min-height:0"><h4>Episodes <span class="pin">9</span></h4>
+            <div class="row small" style="margin-bottom:4px"><span class="seg"><span>All</span><span class="on">Escaped</span><span>Detected</span><span>Caught</span><span>Timeout</span></span><span class="muted">page 1 / 175 ‹ ›</span></div>
+            <table class="list"><tr><th>#</th><th>Outcome</th><th>Return</th><th>Steps</th><th>ε</th></tr>
+              <tr class="sel"><td>914</td><td>escaped</td><td>162.0</td><td>87</td><td>0.843</td></tr>
+              <tr><td>1 207</td><td>escaped</td><td>171.0</td><td>79</td><td>0.796</td></tr>
+              <tr><td>1 388</td><td>escaped</td><td>…</td><td>…</td><td>…</td></tr>
+              <tr><td>1 402</td><td>escaped</td><td>…</td><td>…</td><td>…</td></tr></table>
+          </div>
+          <div class="box"><div class="row small" style="justify-content:space-between"><span><b>Step 61</b> · return 112.0</span><span class="tag">EXPLORE</span></div>
+            <div class="q" style="margin-top:6px" data-q="UP:20,DOWN:31:c,LEFT:12,RIGHT:44:b,WAIT:18"></div>
+            <div class="row small" style="margin-top:6px"><span>Guard</span><span class="tag inv">INVESTIGATE</span><span>Suspicion</span><span class="meter"><i class="on"></i><i></i></span></div></div>
+        </div>
+      </div>
+      <div class="bottom">⏮ ◀ ▶ ▶| <span class="seg"><span>0.5×</span><span class="on">1×</span><span>2×</span><span>4×</span></span>
+        <div class="timeline"><div class="rail"></div><div class="done" style="width:70%"></div><div class="knob" style="left:70%"></div>
+          <span class="ev" style="left:38%">◆</span><span class="ev" style="left:52%">!</span><span class="ev" style="left:61%">?</span><span class="ev" style="left:66%">~</span></div>
+        <span class="small">61 / 87</span> <span class="pin">10</span></div>
+    </div></div>
+    <ol class="notes" start="7">
+      <li>Q-değerleri ve ısı haritası bölüm 914'ün başındaki Q-tablosundan gelir, eğitimin sonundakinden değil (3.6).</li>
+      <li>Grafiğe tıklanan noktadaki bölüm açılır (3.1). Kesikli çizgi açık olan bölümün yerini gösterir.</li>
+      <li>Sonuca göre filtre, sayfa başına 100 satır (3.2). Getiri ve ε sütunlarındaki değerler temsilidir.</li>
+      <li>Olay işaretleri: ◆ hazine alındı · ! görüldü · ? duyuldu · ~ kayma. Tıklanınca o kareye gidilir (3.5). Bir kare geri/ileri düğmeleri ve 4 hız (3.4).</li>
+    </ol>
+  </section>
+
+  <!-- 5 ------------------------------------------------------------------ -->
+  <section class="screen" id="s5">
+    <h2>5 · Episode viewer: loading (replay from checkpoint)</h2>
+    <p class="ref">Konu 3 varsayımı</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab">Live training</span><span class="tab on">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><div class="map" data-level="2"></div>
+          <div class="overlay"><div class="row" style="flex-direction:column; gap:10px; text-align:center">
+            <div class="spinner"></div>
+            <b>Replaying from checkpoint 49 000…</b>
+            <span class="small muted">re-running 999 episodes to reach episode 49 999 (≈ 2.5 s)</span></div></div>
+        </div>
+        <div class="panel"><div class="box"><h4>Episodes</h4><p class="muted small" style="margin:0">The list stays usable while an episode loads; picking another one cancels this replay.</p></div></div>
+      </div>
+      <div class="bottom off">⏮ ◀ ▶ ▶| · waiting for frames</div>
+    </div></div>
+  </section>
+
+  <!-- 6 ------------------------------------------------------------------ -->
+  <section class="screen" id="s6">
+    <h2>6 · Trained agent</h2>
+    <p class="ref">Kararlar 4.1–4.3</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab">Live training</span><span class="tab">Episode viewer</span><span class="tab on">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><span class="scene-label">3D scene · greedy play (ε = 0)</span>
+          <span class="badge">EXPLOIT</span>
+          <div class="map" data-level="2" data-thief="4,9" data-guard="7,7" data-vision="1"></div>
+          <div class="layers"><span>Heatmap</span><span class="seg"><span class="on">Off</span><span>Before</span><span>After</span><span>Auto</span></span>
+            <span>Arrows</span><span class="seg"><span class="on">Off</span><span>On</span></span></div>
+        </div>
+        <div class="panel">
+          <div class="box"><h4>Agent <span class="pin">11</span></h4>
+            <span class="seg"><span class="on">Q-learning</span><span>Shortest path</span><span>Random</span></span></div>
+          <div class="box"><h4>Scenario <span class="pin">12</span></h4>
+            <div class="row"><span>Seed</span><span class="input">42</span><span class="btn">Replay this seed</span><span class="btn ghost">Random seed</span></div>
+            <p class="small muted" style="margin:6px 0 0">Same seed = same starting state. Later steps can differ between agents.</p></div>
+          <div class="box"><h4>This session</h4>
+            <div class="kv"><div><b>12</b><span>escaped</span></div><div><b>1</b><span>detected</span></div><div><b>0</b><span>caught / timeout</span></div></div>
+            <p class="small muted" style="margin:6px 0 0">Evaluation for this run: 99.0% escape</p></div>
+          <div class="box"><h4>Step 24 · return 128.0</h4>
+            <div class="q" data-q="UP:30,DOWN:61,LEFT:22,RIGHT:94:cb,WAIT:40"></div>
+            <div class="row small" style="margin-top:6px"><span>Guard</span><span class="tag">PATROL</span><span>Suspicion</span><span class="meter"><i></i><i></i></span></div></div>
+          <div class="row"><span class="btn">Next episode</span><span class="small muted">☑ auto-play next</span></div>
+        </div>
+      </div>
+      <div class="bottom">⏸ <span class="seg"><span>0.5×</span><span class="on">1×</span><span>2×</span><span>4×</span></span>
+        <div class="timeline"><div class="rail"></div><div class="done" style="width:52%"></div><div class="knob" style="left:52%"></div></div><span class="small">episode seed 42 · step 24</span></div>
+    </div></div>
+    <ol class="notes" start="11">
+      <li>Ajan seçici (4.2). Shortest path ve Random'da Q paneli yerine “this agent has no Q-values” yazar.</li>
+      <li>Seed kutusu: farklı ajanları aynı başlangıçla karşılaştırmak için (4.3).</li>
+    </ol>
+  </section>
+
+  <!-- 7 ------------------------------------------------------------------ -->
+  <section class="screen" id="s7">
+    <h2>7 · Human (with result dialog)</h2>
+    <p class="ref">Kararlar 4.4–4.6</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab">Live training</span><span class="tab">Episode viewer</span><span class="tab">Trained agent</span><span class="tab on">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><span class="scene-label">3D scene · your turn</span>
+          <span class="badge">SLIPPED <span class="pin">13</span></span>
+          <div class="map" data-level="2" data-thief="9,2" data-guard="9,6" data-vision="1" data-item="0"></div>
+        </div>
+        <div class="panel">
+          <div class="box"><h4>Controls</h4>
+            <div class="row small"><code>↑ ↓ ← →</code> or <code>W A S D</code> move · <code>Space</code> wait · one key = one step</div>
+            <p class="small muted" style="margin:6px 0 0">Same rules as the agent, including a 5% chance to slip sideways.</p></div>
+          <div class="box"><h4>Step 31 · return −12.0 · carrying treasure</h4>
+            <div class="row small"><span>Guard</span><span class="tag inv">INVESTIGATE</span><span>Suspicion</span><span class="meter"><i class="on"></i><i></i></span></div></div>
+          <div class="box"><h4>Show agent's advice <span class="seg"><span>Off</span><span class="on">On</span></span> <span class="pin">14</span></h4>
+            <div class="q" data-q="UP:-40,DOWN:12,LEFT:-15,RIGHT:57:b,WAIT:-8"></div>
+            <p class="small" style="margin:6px 0 0">Agent would move <b>RIGHT</b></p></div>
+          <div class="box"><h4>You vs agent</h4>
+            <div class="kv"><div><b>3 / 5</b><span>you escaped</span></div><div><b>60%</b><span>your rate</span></div><div><b>99.0%</b><span>agent</span></div></div></div>
+          <div class="row"><span class="btn">Restart</span><span class="btn ghost">New seed</span></div>
+        </div>
+      </div>
+      <div class="bottom off">turn-based · no playback bar in Human mode</div>
+      <div class="overlay" style="background:rgba(255,255,255,.55)"><div class="dialog">
+        <h3>Escaped in 52 steps <span class="pin">15</span></h3>
+        <p style="margin:0">Return <b>+198.0</b> · treasure taken · spotted 0 times</p>
+        <p class="small muted" style="margin:6px 0 0">This session: 4 / 6 escaped (67%). The trained agent escapes in 99.0% of evaluation episodes.</p>
+        <div class="row"><span class="btn ghost">Close</span><span class="btn primary">Play again</span></div></div></div>
+    </div></div>
+    <ol class="notes" start="13">
+      <li>Kayma olduğunda kısa süre görünen etiket (4.4).</li>
+      <li>Varsayılan kapalı; açılınca ajanın o durumdaki Q-değerleri ve önerdiği hamle (4.5).</li>
+      <li>Bölüm bitince sonuç penceresi; oturum oranı ajanın değerlendirme sonucunun yanında (4.6).</li>
+    </ol>
+  </section>
+
+  <!-- 8 ------------------------------------------------------------------ -->
+  <section class="screen" id="s8">
+    <h2>8 · Empty, error and confirm states</h2>
+    <p class="ref">Genel yönerge: her ekranın boş, yükleniyor ve hata durumları; geri alınamayan işlemde onay</p>
+
+    <p class="ref"><b>8a · No trained runs yet</b> (Episode viewer, Trained agent and Human need a finished run)</p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab">Live training</span><span class="tab on">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: none</span><span class="conn">● connected</span>
+      </div>
+      <div class="main">
+        <div class="scene"><div class="empty"><b>No trained runs found</b>
+          The viewer needs a finished training run in <code>models/</code>.<br>Start one in <b>Live training</b>, or from a terminal:<br><br>
+          <code>python -m shadow_heist.cli.train --level level_02</code><br><br><span class="btn primary">Go to Live training</span></div></div>
+        <div class="panel"><div class="box"><h4>Episodes</h4><p class="muted small" style="margin:0">Nothing to list yet.</p></div></div>
+      </div>
+      <div class="bottom off">⏮ ◀ ▶ ▶| · nothing to play</div>
+    </div></div>
+
+    <p class="ref" style="margin-top:20px"><b>8b · Lost connection to the server</b></p>
+    <div class="scroll"><div class="frame">
+      <div class="top">
+        <span class="brand">SHADOW HEIST</span>
+        <div class="tabs"><span class="tab on">Live training</span><span class="tab">Episode viewer</span><span class="tab">Trained agent</span><span class="tab">Human</span></div>
+        <span class="runsel">Run: level_02 · seed0</span><span class="conn">○ disconnected</span>
+      </div>
+      <div class="banner"><b>Connection to the server was lost.</b> Retrying every 2 s… If you closed the terminal, start it again with <code style="color:#222">python -m shadow_heist.cli.serve</code></div>
+      <div class="main">
+        <div class="scene"><div class="map" data-level="2" data-thief="5,4" data-guard="9,6"></div><div class="overlay" style="background:rgba(255,255,255,.6)"></div></div>
+        <div class="panel"><div class="box"><h4>Training</h4><p class="small muted" style="margin:0">Controls are disabled until the connection is back. Training keeps running on the server if it was not stopped.</p></div></div>
+      </div>
+      <div class="bottom off">controls disabled</div>
+    </div></div>
+
+    <p class="ref" style="margin-top:20px"><b>8c · Confirm overwrite</b> (decision 2.4) and <b>8d · Replay failed</b></p>
+    <div class="scroll"><div class="frame" style="grid-template-rows: 1fr;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; place-items:center; background:var(--fill)">
+        <div class="dialog"><h3>Overwrite level_02 · seed0?</h3>
+          <p style="margin:0">A finished run with 50 000 episodes already exists in <code>models/level_02_seed0/</code>. Starting a new run deletes its Q-table, history and checkpoints. This cannot be undone.</p>
+          <p class="small muted" style="margin:6px 0 0">To keep it, cancel and choose a different seed.</p>
+          <div class="row"><span class="btn">Cancel</span><span class="btn primary">Overwrite and start</span></div></div>
+        <div class="dialog"><h3>Could not replay episode 31 200</h3>
+          <p style="margin:0">The checkpoint file <code>ep_0031000.npz</code> is missing or unreadable, so this episode cannot be rebuilt.</p>
+          <p class="small muted" style="margin:6px 0 0">Episodes from other checkpoints still work. Retraining this run will recreate the file.</p>
+          <div class="row"><span class="btn primary">OK</span></div></div>
+      </div>
+    </div></div>
+  </section>
+</div>
+
+<script>
+// Tel kafes krokisi: harita metninden ızgara üretir. Gerçek sahne Three.js ile 3D olacak.
+const LEVELS = {
+  1: ["########","#E..#..#","#.~.#.T#","#.#...~#","#...##.#","#~1..2.#","#..G...#","########"],
+  2: ["############","#E...#.....#","#.~~.#.~~..#","#....#..##.#","##.###..#T.#","#......1#..#",
+      "#.~~##.....#","#.~~#..2.~~#","#...#.##.~~#","#3....G..#.#","#..~~...4..#","############"],
+};
+function pseudoValue(r, c, h, w) {          // temsili değer: çıkışa (sol üst) yaklaştıkça yüksek
+  const d = (r - 1) + (c - 1); const max = h + w - 4;
+  return 1 - d / max;
+}
+document.querySelectorAll(".map").forEach(el => {
+  const rows = LEVELS[el.dataset.level];
+  const h = rows.length, w = rows[0].length;
+  el.style.gridTemplateColumns = `repeat(${w}, 1fr)`;
+  const [tr, tc] = (el.dataset.thief || "-1,-1").split(",").map(Number);
+  const [gr, gc] = (el.dataset.guard || "-1,-1").split(",").map(Number);
+  const arrowsFor = ["←", "↑"];
+  rows.forEach((line, r) => [...line].forEach((ch, c) => {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if (ch === "#") cell.classList.add("wall");
+    if (ch === "~") cell.classList.add("shadow");
+    const open = ch !== "#";
+    if (open && el.dataset.heat) {
+      const v = pseudoValue(r, c, h, w);
+      if ((r * 7 + c * 3) % 9 === 0) cell.classList.add("unknown");
+      else cell.style.background = `rgba(0,0,0,${(0.03 + 0.27 * v).toFixed(2)})`;
+    }
+    if (open && el.dataset.vision && gr >= 0 && r >= gr - 3 && r <= gr && Math.abs(c - gc) <= gr - r && !(r === gr && c === gc))
+      cell.classList.add("vision");
+    if (ch === "E") cell.textContent = "EXIT";
+    if (ch === "T" && el.dataset.item !== "0") cell.innerHTML = '<span class="tok item"></span>';
+    if (open && el.dataset.arrows && ch !== "E" && !(r === tr && c === tc))
+      cell.innerHTML += `<span class="arrow">${arrowsFor[(r + c) % 2]}</span>`;
+    if (r === tr && c === tc) cell.innerHTML = `<span class="tok thief${el.dataset.ring ? " ring" : ""}">T</span>`;
+    if (r === gr && c === gc) cell.innerHTML = '<span class="tok guard">G</span>';
+    el.appendChild(cell);
+  }));
+});
+// Q paneli: "UP:62:c" → c = seçilen (dolu), b = açgözlü en iyi (★)
+document.querySelectorAll(".q").forEach(el => {
+  el.dataset.q.split(",").forEach(item => {
+    const [name, val, flags = ""] = item.split(":");
+    const v = Number(val); const pct = Math.max(0, Math.min(100, (v + 50) / 1.5));
+    el.insertAdjacentHTML("beforeend",
+      `<span>${name}${flags.includes("b") ? " ★" : ""}</span>` +
+      `<span class="track${flags.includes("c") ? " chosen" : ""}"><i style="width:${pct}%"></i></span>` +
+      `<span style="text-align:right">${v.toFixed(1)}</span>`);
+  });
+});
+// Grafik krokileri: temsili eğriler
+document.querySelectorAll(".chart").forEach(el => {
+  const pts = n => Array.from({length: 40}, (_, i) => [i * 2.5, n(i / 39)]);
+  const line = (f, dash) => `<polyline fill="none" stroke="#222" stroke-width="1.5" ${dash ? 'stroke-dasharray="4 3"' : ""}
+     points="${pts(f).map(([x, y]) => `${x},${(1 - y) * 60 + 2}`).join(" ")}" />`;
+  const sig = x => 1 / (1 + Math.exp(-14 * (x - 0.3)));
+  const svg = el.dataset.chart === "return"
+    ? line(x => 0.1 + 0.8 * sig(x))
+    : line(x => 0.95 * sig(x)) + line(x => 0.6 * (1 - sig(x)) + 0.03, true);
+  el.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 100 64" preserveAspectRatio="none">${svg}</svg>`);
+});
+</script>
+</body>
+</html>

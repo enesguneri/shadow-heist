@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 3b tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 4a tasarım görüşmesi tamamlandı, plan onay bekliyor
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -238,7 +238,8 @@ shadow-heist/
 │   │   └── plots.py            # Matplotlib grafikleri (rapor/sunum figürleri)
 │   ├── server/
 │   │   ├── app.py              # FastAPI uygulaması, statik web dosyalarını sunar
-│   │   ├── session.py          # Bir izleme/oynama oturumu: ortam + ajan + adım döngüsü
+│   │   ├── runs.py             # models/ altındaki eğitimler: liste, özetler, yeniden simülasyon (4a-1)
+│   │   ├── sessions.py         # Eğitilmiş ajan / insan oturumu: ortam + ajan + seed (4a-2)
 │   │   ├── live_training.py    # Arka planda eğitim, hız kontrolü, örnekleme, duraklat/devam
 │   │   └── protocol.py         # WebSocket mesaj şemaları (sunucu ↔ tarayıcı kontratı)
 │   └── cli/
@@ -374,15 +375,63 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 - **DoD:** Eğitimden sonra istenen herhangi bir bölüm adım adım yeniden üretilebiliyor; testler yeşil.
 
 ### 🌐 Sprint 4a — Sunucu ve İşlevsel Web Arayüzü
-- `server/` (FastAPI + WebSocket, mesaj kontratı), `live_training.py`, `cli/serve.py`.
-- Three.js ile temel sahne: harita, hırsız, gardiyan, mantıksal görüş alanı; temel HUD.
-- **Modlar:** 🔴 canlı eğitim (hız kaydırıcısı, örnekleme, duraklat/devam, canlı grafikler) ·
-  🔎 belirli bölümü izle (bölüm listesi + yeniden simülasyon) · 🎬 eğitilmiş ajan · 🎮 insan modu.
-- Değer ısı haritası katmanı (iki faz) ve keşif/sömürü işareti.
-- `plots.py`: öğrenme eğrileri, ısı haritası, politika okları (Matplotlib).
-- **Testler:** WebSocket mesaj kontratı, oturum yaşam döngüsü, canlı eğitimin duraklat/devam/durdur akışı (FastAPI `TestClient`).
-- **DoD:** `serve` komutuyla tarayıcıda canlı eğitim izlenebiliyor, istenen bölüm açılabiliyor, ısı haritası
-  eğitim boyunca güncelleniyor, insan modu oynanabiliyor; testler yeşil.
+> 02.12.2026: Tasarım görüşmesi sonucunda (`docs/sprints/sprint-4a-design.md`, kararlar 1.1–8.8) üç alt sprinte bölündü.
+> Ekranlar: `docs/sprints/sprint-4a-wireframes.html`; palet ve yazı tipi: `docs/sprints/sprint-4a-palettes.html`.
+> Arayüz dili İngilizce; palet A · Night Museum; yazı tipi IBM Plex Sans + Mono.
+
+#### 🔎 Sprint 4a-1 — Temel + Episode viewer
+- **Hedef:** Sunucu iskeleti ve tüm modların paylaşacağı sayfa, sahne ve HUD; bunların üzerinde bölüm izleme modunun tamamı.
+- **Python:**
+  - `server/app.py`: FastAPI uygulaması; `web/` statik dosyalarını sunar; yalnızca `127.0.0.1`.
+  - `server/protocol.py`: Pydantic şemaları (harita, `Frame`, bölüm özeti, ısı/politika haritası, hata).
+  - `server/runs.py`: `models/` altındaki eğitimleri listeler, `history.csv` okur, yeniden simülasyonu çağırır.
+  - REST: `GET /api/runs`, `GET /api/runs/{run}` (bilgi + harita), `GET /api/runs/{run}/history`,
+    `GET /api/runs/{run}/episodes/{n}` (kareler + o anki ısı/politika haritası), `GET /api/runs/{run}/value-map`.
+  - `training/value_map.py`'ye `policy_map` (hücre başına ziyaret ağırlıklı ortalama Q'nun en iyi eylemi).
+  - `cli/serve.py`: `python -m shadow_heist.cli.serve [--open] [--port 8000]`.
+  - Başlangıçta level_02 kontrol noktalı yeni formatta yeniden eğitilir.
+- **Web:** `index.html`; `styles/` (palet tek kaynak, Plex yazı tipleri); `vendor/three` 0.187.0 ve `vendor/fonts` (lisanslarıyla);
+  `js/api.js`; `js/scene/` (izometrik ortografik kamera, zemin/duvar/gölge karoları, hırsız, gardiyan + yön, görüş alanı,
+  hazine, çıkış, ısı haritası ve oklar, keşif halkası); `js/hud/` (durum, Q paneli, gardiyan modu + şüphe metresi);
+  `js/modes/viewer.js` (tıklanabilir grafik, hızlı atlama, filtreli/sayfalı liste, "Go to episode", oynatma çubuğu + olay işaretleri);
+  mod sekmeleri ve eğitim seçici; boş / yükleniyor / hata durumları (ekran 5, 8a, 8b, 8d).
+- **Testler:** pytest + `TestClient`: uç noktaların şemaları, var olmayan eğitim/bölüm için 404, aralık dışı bölüm,
+  yeniden simülasyonla gelen bölümün `history.csv` özetiyle aynı olması, `policy_map` (elle hesaplanmış örnek).
+  `node --test`: ısı rengi hesabı (−200 / 0 / +200 ve sınır dışı), en iyi eylem seçimi, olay işaretlerinin kareden çıkarılması.
+- **DoD:** `serve` ile açılan sayfada level_01 ve level_02 eğitimleri seçilebiliyor; *First escape* level_01'de
+  bölüm 914'ü açıyor; oynatma, kare ileri/geri, hız, olay işaretleri, ısı haritası (4 faz seçeneği) ve oklar çalışıyor;
+  testler ve ruff yeşil.
+- **Doğrulama:** pytest, ruff, `node --test`; tarayıcıda kontrol listesi (sprint günlüğüne yazılır): 1366×768 ve 1920×1080'de
+  taşma yok, bölüm yüklenirken yükleniyor durumu, sunucu kapatılınca bağlantı uyarısı, eksik kontrol noktasında hata penceresi.
+
+#### 🎬 Sprint 4a-2 — Trained agent + Human
+- **Hedef:** Eğitilmiş ajanı ve insanı aynı sahnede oynatmak.
+- **Python:** `server/sessions.py` (oturum: ortam + ajan, seed). REST: `POST /api/play` (ajan: q-learning / shortest-path /
+  random, seed → bölümün kareleri), `POST /api/human` (yeni oyun), `POST /api/human/{id}/step` (eylem → yeni kare,
+  istenirse ajanın tavsiyesi), `GET /api/runs/{run}/evaluation`.
+- **Web:** `js/modes/trained.js` (ajan seçici, seed kutusu, sayaç, *Next episode*, otomatik sonraki);
+  `js/modes/human.js` (ok tuşları / WASD / Space, SLIPPED etiketi, "Show agent's advice", sonuç penceresi, insan vs ajan oranı).
+- **Testler:** aynı seed ile `POST /api/play` iki kez → birebir aynı kareler; insan oturumunda geçersiz eylem → 422;
+  bitmiş oturumda hamle → hata; tavsiyenin greedy eylemle aynı olması; bilinmeyen oturum → 404.
+- **DoD:** İki mod oynanabiliyor; aynı seed ile Q-learning ve shortest path karşılaştırılabiliyor; sunumda kullanılacak
+  bir seed seçilip günlüğe yazılmış; testler yeşil.
+- **Doğrulama:** pytest, ruff, `node --test`; tarayıcıda klavyeyle tam bir bölüm oynanır, kayma ve sonuç penceresi gözlenir.
+
+#### 🔴 Sprint 4a-3 — Live training
+- **Hedef:** Eğitimi tarayıcıdan başlatıp öğrenirken izlemek.
+- **Python:** `server/live_training.py`: arka plan iş parçacığı, olay kuyruğu, üç hız modu (Watch / Sample K = 100, 1000 /
+  Full speed), Pause / Resume / Stop, Watch modunda adım adım; `train` ile aynı klasör düzenine kayıt (kontrol noktaları dahil),
+  Stop'ta `run.json`'da yarım kaldı işareti; bitince otomatik 1000 bölümlük değerlendirme.
+  `WS /ws/training` (ilerleme, son 200 bölümün sonuç oranları ve ortalama getirisi, örneklenen bölüm kareleri, saniyede en fazla
+  bir ısı haritası). Aynı anda tek eğitim; klasör varsa `POST /api/training` önce onay ister.
+- **Web:** `js/modes/live.js`: başlatma formu, hız modları, iki canlı grafik, ε çubuğu, bitiş tablosu,
+  *Open in Episode viewer*, üzerine yazma onay penceresi (ekran 1–3, 8c).
+- **Testler:** başlat → duraklat → devam → durdur akışı; Stop sonrası klasörün yarım işaretli ve yeniden simülasyonla açılabilir
+  olması; canlı eğitimle `train` komutunun aynı seed'de aynı Q-tablosunu üretmesi; ikinci eğitim isteğinin reddi;
+  var olan klasörde onaysız başlatmanın reddi; WebSocket mesajlarının şemaya uyması.
+- **DoD:** level_02'de 50.000 bölümlük eğitim tarayıcıdan başlatılıp Sample modunda izlenebiliyor; grafikler ve ısı haritası
+  güncelleniyor; eğitim bitince bölümleri Episode viewer'da açılabiliyor; testler yeşil.
+- **Doğrulama:** pytest, ruff, `node --test`; eğitim hızının sunucu içindeki ve terminaldeki değeri ölçülüp günlüğe yazılır (GIL etkisi).
 
 ### ✨ Sprint 4b — Görsel Cila
 - Fener `SpotLight`'ı, gölgeler, tween animasyonları, renk geçişleri, keşif parlaması efekti, politika okları, ısı haritasının yumuşak geçişleri.
@@ -402,6 +451,7 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
   Çıktı: "harita boyutu → gereken deneyim" grafiği. Rapordaki "Sınırlılıklar ve Gelecek Çalışmalar"
   bölümünde DQN gibi fonksiyon yaklaşımı yöntemlerine geçişin gerekçesi olarak kullanılır.
 - **Q-Learning vs SARSA** karşılaştırması; **iki durum kodlaması** karşılaştırması.
+- `viz/plots.py` (Sprint 4a'dan taşındı): öğrenme eğrileri, ısı haritası, politika okları (Matplotlib; beyaz arka plan, seri renkleri uygulama paletinden).
 - README (kurulum, kullanım, sonuçlar), demo GIF.
 - **Rapor:** Problem tanımı, MDP formülasyonu, algoritmalar, deney düzeni, sonuçlar, tartışma, sınırlılıklar.
 - **Sunum:** Raporun özeti + canlı demo (eğitilmiş ajan) + öğrenme eğrileri ve karşılaştırma grafikleri.
@@ -438,6 +488,7 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 | Arayüz | **Web — Seçenek A:** Python sunucu (FastAPI + WebSocket), tarayıcıda **Three.js** ile 3D sahne. Oyun mantığı yalnızca Python'da. |
 | Harita boyutu | level_01 8×8 (hata ayıklama), **level_02 12×12 (ana)**; Sprint 5'te 8/12/16 **ölçeklenme deneyi**. |
 | 3D kapsamı | **Minimal 3D:** basit geometriler, izometrik kamera; ışık/gölge cilası Sprint 4b'de. |
+| Web arayüzü ayrıntıları (02.12.2026) | Tasarım görüşmesinde karara bağlandı: `docs/sprints/sprint-4a-design.md` (8 konu, 1.1–8.8). |
 | Öğrenmeyi izleme | **Ana özellik:** canlı eğitim modu + değer ısı haritası + keşif/sömürü işareti; ayrıca istenen bölüm (ör. "Bölüm 1234") yeniden simülasyonla izlenebilir. |
 
 ### ❓ Açık sorular

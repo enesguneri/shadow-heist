@@ -30,6 +30,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | 2 | [Reaktif Gardiyan](sprints/sprint-2.md) | ✅ |
 | 3a | [Q-Learning Ajanı ve Eğitim](sprints/sprint-3a.md) | ✅ |
 | 3b | [Öğrenmeyi İzleme Altyapısı](sprints/sprint-3b.md) | ✅ |
+| 4a | [Arayüz Tasarım Görüşmesi](sprints/sprint-4a-design.md) · [tel kafes](sprints/sprint-4a-wireframes.html) · [palet önizlemesi](sprints/sprint-4a-palettes.html) | ✅ görüşme · ⏳ geliştirme |
 
 ## Rapora Eşleme (taslak)
 

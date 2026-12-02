@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Heist Palettes</title>
+<!-- Yalnızca önizleme: yazı tipleri Google Fonts'tan, Three.js CDN'den gelir.
+     Asıl uygulamada ikisi de web/vendor/ altına yerel olarak konacak (sunumda internet gerekmesin). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --page: #e9e9e9; --page-ink: #222; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--page-ink); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  .doc { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { margin: 0 0 16px; color: #555; max-width: 820px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-bottom: 14px; }
+  .controls label { font-weight: 600; margin-right: 6px; }
+  .pick { display: inline-flex; border: 1px solid #999; border-radius: 4px; overflow: hidden; background: #fff; }
+  .pick button { font: inherit; border: none; background: none; padding: 5px 12px; cursor: pointer; border-right: 1px solid #ccc; }
+  .pick button:last-child { border-right: none; }
+  .pick button[aria-pressed="true"] { background: #222; color: #fff; }
+
+  /* ---- Uygulama önizlemesi: tüm renkler paletten gelir ---- */
+  .app { display: grid; grid-template-rows: 44px 1fr; height: 620px; min-width: 960px; border-radius: 6px; overflow: hidden;
+         background: var(--bg); color: var(--text); font-family: var(--font-ui); box-shadow: 0 1px 0 rgba(0,0,0,.1); }
+  .scroll { overflow-x: auto; }
+  .bar { display: flex; align-items: center; gap: 18px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { font-family: var(--font-display); font-weight: 700; letter-spacing: var(--brand-track); text-transform: uppercase; font-size: 15px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs span { padding: 6px 12px; border-radius: 4px; color: var(--muted); font-weight: 500; }
+  .tabs span.on { color: var(--text); background: var(--chip); }
+  .run { margin-left: auto; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+  .body { display: grid; grid-template-columns: 65% 35%; min-height: 0; }
+  .stage { position: relative; min-height: 0; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .legend { position: absolute; right: 12px; bottom: 12px; display: grid; grid-template-columns: auto 110px auto; gap: 6px;
+                   align-items: center; font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+                   background: var(--panel); border: 1px solid var(--line); padding: 5px 8px; border-radius: 4px; }
+  .stage .legend i { height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--heat-neg), var(--heat-mid), var(--heat-pos)); }
+  .stage .tagpos { position: absolute; top: 12px; right: 12px; }
+  .side { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .sec h4 { margin: 0 0 8px; font-family: var(--font-display); font-size: var(--label-size); letter-spacing: var(--label-track);
+            text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats b { display: block; font-family: var(--font-mono); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats span { color: var(--muted); font-size: 12px; }
+  .tag { display: inline-block; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .08em;
+         padding: 3px 10px; border-radius: 3px; }
+  .tag.explore { background: var(--explore); color: var(--on-accent); }
+  .tag.exploit { background: var(--exploit); color: var(--on-accent); }
+  .tag.patrol { border: 1.5px solid var(--vision); color: var(--vision); }
+  .tag.investigate { background: var(--alarm); color: var(--on-accent); }
+  .q { display: grid; grid-template-columns: 62px 1fr 50px; gap: 5px 8px; align-items: center; font-size: 12px; }
+  .q .name { font-family: var(--font-mono); color: var(--muted); }
+  .q .track { height: 10px; background: var(--chip); border-radius: 2px; position: relative; overflow: hidden; }
+  .q .track i { position: absolute; inset: 0 auto 0 0; background: var(--bar); }
+  .q .track.chosen i { background: var(--explore); }
+  .q .val { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+  .q .best { color: var(--text); }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .meter { display: inline-flex; gap: 3px; }
+  .meter i { width: 20px; height: 8px; border-radius: 2px; background: var(--chip); }
+  .meter i.on { background: var(--alarm); }
+  svg.chart { width: 100%; height: 70px; display: block; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .sw { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #ccc; border-radius: 4px; padding: 3px 8px 3px 3px; font-size: 12px; }
+  .sw i { width: 22px; height: 22px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); }
+  .sw code { color: #666; }
+  .why { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 10px 14px; margin-top: 14px; max-width: 980px; }
+  .why h3 { margin: 0 0 4px; font-size: 15px; }
+  .why p { margin: 0; }
+  .err { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Shadow Heist: palette and font options</h1>
+  <p class="lead">Sprint 4a, konu 7. Aynı level_01 sahnesi ve aynı HUD örneği, üç palet ve üç yazı tipi seçeneğiyle.
+    Sahne gerçek Three.js ile çiziliyor (4a seviyesi: basit geometri, ışık cilası yok). Gardiyanın görüş alanı temsilidir.</p>
+
+  <div class="controls">
+    <div><label>Palette</label><span class="pick" id="pal"></span></div>
+    <div><label>Font</label><span class="pick" id="font"></span></div>
+    <div><label>Heatmap</label><span class="pick" id="heat"></span></div>
+    <div><label>Guard</label><span class="pick" id="mode"></span></div>
+  </div>
+
+  <div class="scroll"><div class="app" id="app">
+    <div class="bar">
+      <span class="brand">Shadow Heist</span>
+      <div class="tabs"><span>Live training</span><span class="on">Episode viewer</span><span>Trained agent</span><span>Human</span></div>
+      <span class="run">level_01 · seed0</span>
+    </div>
+    <div class="body">
+      <div class="stage" id="stage">
+        <span class="tagpos tag explore">EXPLORE</span>
+        <div class="legend" id="legend"><span>−200</span><i></i><span>+200</span></div>
+      </div>
+      <div class="side">
+        <div class="sec"><h4>Episode 914 · as of episode 914</h4>
+          <div class="stats"><div><b>61</b><span>step</span></div><div><b>112.0</b><span>return</span></div><div><b>0.843</b><span>ε</span></div></div></div>
+        <div class="sec"><h4>Q(s, ·) for the next move</h4>
+          <div class="q" id="q"></div>
+          <p class="muted" style="margin:8px 0 0">Filled bar = chosen action · ★ = greedy best</p></div>
+        <div class="sec"><h4>Guard</h4>
+          <div class="row"><span class="tag patrol" id="modeTag">PATROL</span><span class="muted">Suspicion</span><span class="meter"><i class="on"></i><i></i></span></div></div>
+        <div class="sec"><h4>Whole run · outcome rate</h4>
+          <svg class="chart" viewBox="0 0 300 70" preserveAspectRatio="none" id="chart"></svg>
+          <div class="row muted"><span style="color:var(--exploit)">■</span> escaped <span style="color:var(--alarm)">■</span> detected / caught</div></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="swatches" id="swatches"></div>
+  <div class="why" id="why"></div>
+</div>
+
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+
+// ------------------------------------------------------------------ paletler
+const PALETTES = {
+  A: { name: "A · Night Museum", why: ["Gece müzesi (planlanan palet)",
+        "Koyu sahnede fener kehribarı ve altın hazine öne çıkar; temaya en uygun olanı. Zayıf yanı: projeksiyonda koyu temalar aydınlık sınıfta soluk görünebilir."],
+       ui: { bg: "#14181F", panel: "#1A2029", line: "#2A323E", chip: "#252D38", text: "#E6E9EE", muted: "#8C95A3",
+             bar: "#4A5566", explore: "#C98BD9", exploit: "#7FB7A4", vision: "#E8A33D", alarm: "#C8463D", "on-accent": "#14181F",
+             "heat-neg": "#C8463D", "heat-mid": "#2A313B", "heat-pos": "#4FA3A5" },
+       scene: { clear: "#14181F", floor: "#1F2630", wall: "#3B4452", shadow: "#0D1015", thief: "#7FB7A4", guard: "#D9DEE5",
+                treasure: "#D4AF37", exit: "#2F6B4F", vision: "#E8A33D", alarm: "#C8463D", ambient: 0.55 } },
+  B: { name: "B · Blueprint", why: ["Soygun planı / mimari çizim",
+        "Açık zemin projeksiyonda en yüksek okunabilirliği verir; lacivert duvarlar ve turuncu-kırmızı görüş alanı uzaktan seçilir. Zayıf yanı: 'gece' ve gizlilik hissi azalır."],
+       ui: { bg: "#EEF2F6", panel: "#FFFFFF", line: "#D5DEE8", chip: "#E6ECF3", text: "#10233A", muted: "#5B6B7D",
+             bar: "#9FB0C3", explore: "#7C3AED", exploit: "#0F8A7A", vision: "#E4572E", alarm: "#B3261E", "on-accent": "#FFFFFF",
+             "heat-neg": "#C2410C", "heat-mid": "#F3F5F8", "heat-pos": "#1D4ED8" },
+       scene: { clear: "#EEF2F6", floor: "#DCE4EE", wall: "#1F3A5F", shadow: "#AEBDCD", thief: "#0F8A7A", guard: "#10233A",
+                treasure: "#E0A100", exit: "#2E7D4F", vision: "#E4572E", alarm: "#B3261E", ambient: 0.75 } },
+  C: { name: "C · Gallery", why: ["Gündüz müze galerisi",
+        "Sıcak taş ve krem tonları sakin ve 'akademik' bir görünüm verir; açık zemin olduğu için projeksiyonda da iyi okunur. Zayıf yanı: vurgu renkleri A ve B'den daha az canlı."],
+       ui: { bg: "#F4EFE6", panel: "#FBF8F2", line: "#E2D9CA", chip: "#EDE5D8", text: "#2B2420", muted: "#786B5F",
+             bar: "#C2B5A3", explore: "#8E4585", exploit: "#3D6B5A", vision: "#D98E04", alarm: "#A23B2A", "on-accent": "#FFFFFF",
+             "heat-neg": "#A23B2A", "heat-mid": "#F2ECE2", "heat-pos": "#2F6E8C" },
+       scene: { clear: "#F4EFE6", floor: "#E6DDCD", wall: "#6B5E52", shadow: "#C9BCA8", thief: "#3D6B5A", guard: "#2B2420",
+                treasure: "#B8860B", exit: "#4A7A4E", vision: "#D98E04", alarm: "#A23B2A", ambient: 0.75 } },
+};
+const FONTS = {
+  1: { name: "1 · Inter + JetBrains Mono", ui: "'Inter', sans-serif", display: "'Inter', sans-serif", mono: "'JetBrains Mono', monospace",
+       brandTrack: ".08em", labelSize: "11px", labelTrack: ".08em" },
+  2: { name: "2 · IBM Plex Sans + Mono", ui: "'IBM Plex Sans', sans-serif", display: "'IBM Plex Sans', sans-serif", mono: "'IBM Plex Mono', monospace",
+       brandTrack: ".06em", labelSize: "11px", labelTrack: ".08em" },
+  3: { name: "3 · Barlow Condensed + Barlow", ui: "'Barlow', sans-serif", display: "'Barlow Condensed', sans-serif", mono: "'JetBrains Mono', monospace",
+       brandTrack: ".12em", labelSize: "13px", labelTrack: ".1em" },
+};
+const state = { pal: "A", font: "1", heat: "Off", mode: "PATROL" };
+
+// ------------------------------------------------------------------ harita (level_01)
+const MAP = ["########","#E..#..#","#.~.#.T#","#.#...~#","#...##.#","#~1..2.#","#..G...#","########"];
+const H = MAP.length, W = MAP[0].length;
+const THIEF = [1, 6], GUARD = [6, 3];
+// Temsili görüş alanı: kuzeye bakan, 4 hücre menzilli koni (duvar engeli kabaca uygulanır).
+const VISION = [];
+for (let r = GUARD[0] - 1; r >= GUARD[0] - 4; r--) {
+  const d = GUARD[0] - r;
+  for (let c = GUARD[1] - d; c <= GUARD[1] + d; c++)
+    if (MAP[r]?.[c] && MAP[r][c] !== "#" && !(r <= 3 && c === 2)) VISION.push([r, c]);
+}
+const valueAt = (r, c) => {             // temsili değer: hazineyi taşırken çıkışa yaklaştıkça yüksek
+  const d = Math.abs(r - 1) + Math.abs(c - 1);
+  return 190 - d * 32 + ((r * 5 + c * 3) % 7) * 4;
+};
+
+// ------------------------------------------------------------------ Three.js sahnesi
+const stage = document.getElementById("stage");
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (e) {
+  stage.innerHTML = '<p class="err">WebGL is not available in this browser, so the 3D preview cannot be drawn.</p>';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera();
+camera.position.set(W / 2 + 9, 11, H / 2 + 9);
+camera.lookAt(W / 2 - 0.5, 0, H / 2 - 0.5);
+const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(-4, 12, 6);
+scene.add(ambient, sun);
+
+const mats = {};
+const mat = key => (mats[key] ??= new THREE.MeshLambertMaterial());
+const tileGeo = new THREE.BoxGeometry(0.96, 0.08, 0.96);
+const wallGeo = new THREE.BoxGeometry(1, 0.55, 1);
+const tiles = [];
+MAP.forEach((line, r) => [...line].forEach((ch, c) => {
+  if (ch === "#") {
+    const m = new THREE.Mesh(wallGeo, mat("wall")); m.position.set(c, 0.275, r); scene.add(m); return;
+  }
+  const m = new THREE.Mesh(tileGeo, new THREE.MeshLambertMaterial());
+  m.position.set(c, 0, r); m.userData = { r, c, ch }; scene.add(m); tiles.push(m);
+}));
+// Görüş alanı: zeminin hemen üstünde yarı saydam karolar
+const visionMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.42, depthWrite: false });
+const visionGeo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
+VISION.forEach(([r, c]) => { const m = new THREE.Mesh(visionGeo, visionMat); m.position.set(c, 0.05, r); scene.add(m); });
+// Hırsız (kapsül) + keşif halkası
+const thief = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.34, 4, 12), mat("thief"));
+thief.position.set(THIEF[1], 0.42, THIEF[0]); scene.add(thief);
+const ringMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.33, 0.4, 32).rotateX(-Math.PI / 2), ringMat);
+ring.position.set(THIEF[1], 0.06, THIEF[0]); scene.add(ring);
+// Gardiyan (silindir) + baktığı yönü gösteren burun
+const guard = new THREE.Group();
+guard.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.72, 20), mat("guard")));
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 12), mat("vision"));
+nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.16, -0.3); guard.add(nose);
+guard.position.set(GUARD[1], 0.4, GUARD[0]); scene.add(guard);
+// Hazine (sekizyüzlü) ve çıkış çerçevesi
+const treasure = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), mat("treasure"));
+treasure.position.set(6, 0.4, 2); scene.add(treasure);
+const exitFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.5, 0.08), mat("exit"));
+exitFrame.position.set(1, 0.25, 0.54); scene.add(exitFrame);
+
+function lerpColor(a, b, t) { return new THREE.Color(a).lerp(new THREE.Color(b), t); }
+function heatColor(v, ui) {
+  const t = Math.max(-1, Math.min(1, v / 200));
+  return t < 0 ? lerpColor(ui["heat-mid"], ui["heat-neg"], -t) : lerpColor(ui["heat-mid"], ui["heat-pos"], t);
+}
+function paintScene() {
+  const p = PALETTES[state.pal], s = p.scene;
+  renderer.setClearColor(s.clear);
+  ambient.intensity = s.ambient;
+  for (const key of ["wall", "thief", "guard", "treasure", "exit"]) mat(key).color.set(s[key]);
+  const visionColor = state.mode === "PATROL" ? s.vision : s.alarm;
+  mat("vision").color.set(visionColor); visionMat.color.set(visionColor);
+  visionMat.opacity = state.heat === "On" ? 0.28 : 0.42;
+  ringMat.color.set(p.ui.explore);
+  tiles.forEach(t => {
+    const { r, c, ch } = t.userData;
+    if (state.heat === "On") t.material.color.copy(heatColor(valueAt(r, c), p.ui));
+    else t.material.color.set(ch === "~" ? s.shadow : ch === "E" ? s.exit : s.floor);
+  });
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  const aspect = w / h, half = 4.7;
+  Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half, near: -50, far: 100 });
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+renderer.setAnimationLoop(t => { treasure.rotation.y = t / 1400; renderer.render(scene, camera); });
+
+// ------------------------------------------------------------------ HUD ve denetimler
+const qEl = document.getElementById("q");
+[["UP", 20.4], ["DOWN", 31.2, "c"], ["LEFT", 12.0], ["RIGHT", 44.7, "b"], ["WAIT", 18.3]].forEach(([n, v, f = ""]) => {
+  qEl.insertAdjacentHTML("beforeend", `<span class="name${f === "b" ? " best" : ""}">${n}${f === "b" ? " ★" : ""}</span>` +
+    `<span class="track${f === "c" ? " chosen" : ""}"><i style="width:${v * 2}%"></i></span><span class="val">${v.toFixed(1)}</span>`);
+});
+const sig = x => 1 / (1 + Math.exp(-14 * (x - 0.3)));
+const pts = f => Array.from({ length: 60 }, (_, i) => `${i * 300 / 59},${(1 - f(i / 59)) * 64 + 3}`).join(" ");
+document.getElementById("chart").innerHTML =
+  `<polyline fill="none" stroke="var(--exploit)" stroke-width="2" points="${pts(x => 0.94 * sig(x))}"/>` +
+  `<polyline fill="none" stroke="var(--alarm)" stroke-width="2" points="${pts(x => 0.6 * (1 - sig(x)) + 0.03)}"/>`;
+
+function applyTheme() {
+  const p = PALETTES[state.pal], f = FONTS[state.font], app = document.getElementById("app");
+  for (const [k, v] of Object.entries(p.ui)) app.style.setProperty(`--${k}`, v);
+  Object.entries({ "font-ui": f.ui, "font-display": f.display, "font-mono": f.mono, "brand-track": f.brandTrack,
+                   "label-size": f.labelSize, "label-track": f.labelTrack }).forEach(([k, v]) => app.style.setProperty(`--${k}`, v));
+  const tag = document.getElementById("modeTag");
+  tag.textContent = state.mode; tag.className = `tag ${state.mode.toLowerCase()}`;
+  document.getElementById("legend").style.display = state.heat === "On" ? "" : "none";
+  document.getElementById("swatches").innerHTML = Object.entries({ ...p.scene, ...p.ui })
+    .filter(([k, v]) => typeof v === "string" && !["clear", "panel", "line", "chip", "on-accent", "bar", "heat-mid"].includes(k))
+    .map(([k, v]) => `<span class="sw"><i style="background:${v}"></i>${k} <code>${v}</code></span>`).join("");
+  document.getElementById("why").innerHTML = `<h3>${p.name}: ${p.why[0]}</h3><p>${p.why[1]}</p>`;
+  paintScene();
+}
+function picker(id, key, options, labels = options) {
+  const el = document.getElementById(id);
+  options.forEach((opt, i) => {
+    const b = document.createElement("button");
+    b.textContent = labels[i];
+    b.onclick = () => { state[key] = opt; [...el.children].forEach(x => x.setAttribute("aria-pressed", x === b)); applyTheme(); };
+    b.setAttribute("aria-pressed", state[key] === opt);
+    el.appendChild(b);
+  });
+}
+picker("pal", "pal", ["A", "B", "C"], Object.values(PALETTES).map(p => p.name));
+picker("font", "font", ["1", "2", "3"], Object.values(FONTS).map(f => f.name));
+picker("heat", "heat", ["Off", "On"]);
+picker("mode", "mode", ["PATROL", "INVESTIGATE"]);
+applyTheme();
+</script>
+</body>
+</html>
