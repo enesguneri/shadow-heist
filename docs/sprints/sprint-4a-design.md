@@ -100,6 +100,10 @@ atılır, `guard.py`); bu yüzden aynı seed yalnızca **başlangıcı** aynı y
 **Varsayımlar:** Bu iki mod canlı eğitim sürerken de kullanılabilir, ama seçili ve bitmiş bir eğitimin dosyalarını
 kullanır. İnsanın oynadığı bölümler diske kaydedilmez.
 
+> **Doğrulama (Sprint 4a-2, 02.12.2026):** level_02, seed 42 sunum seed'i olarak seçildi: Q-learning 60 adımda kaçıyor,
+> Shortest path 10. adımda **tespit ediliyor** (aşağıdaki örnekte "yakalanır" denmişti; gerçekte gardiyanla aynı hücreye
+> düşmüyor, şüphe metresi dolup alarm veriliyor). Ayrıntılar: `sprint-4a-2.md`.
+
 **Somut örnek** (temsili senaryo; seed 42'nin sonucu doğrulanmadı, sunum için uygun bir seed Sprint 4a'da seçilecek): Sunumda seed 42 girilir. *Shortest path* seçilince hırsız düz koridordan geçip görüş alanına
 girer ve yakalanır; *Q-learning* seçilince aynı başlangıçtan gardiyanın arkasından dolaşıp kaçar. Ardından
 *Human* sekmesinde seyirciden biri oynar, "Show agent's advice" açılınca her adımda ajanın önerdiği hamle görünür.

@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 4a-1 tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 4a-2 tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -406,7 +406,8 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 - **Doğrulama:** pytest, ruff, `node --test`; tarayıcıda kontrol listesi (sprint günlüğüne yazılır): 1366×768 ve 1920×1080'de
   taşma yok, bölüm yüklenirken yükleniyor durumu, sunucu kapatılınca bağlantı uyarısı, eksik kontrol noktasında hata penceresi.
 
-#### 🎬 Sprint 4a-2 — Trained agent + Human
+#### 🎬 Sprint 4a-2 — Trained agent + Human ✅ (02.12.2026)
+> Ayrıntılar, sunum seed'i ve ölçümler: `docs/sprints/sprint-4a-2.md`.
 - **Hedef:** Eğitilmiş ajanı ve insanı aynı sahnede oynatmak.
 - **Python:** `server/sessions.py` (oturum: ortam + ajan, seed). REST: `POST /api/play` (ajan: q-learning / shortest-path /
   random, seed → bölümün kareleri), `POST /api/human` (yeni oyun), `POST /api/human/{id}/step` (eylem → yeni kare,

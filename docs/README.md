@@ -32,6 +32,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | 3b | [Öğrenmeyi İzleme Altyapısı](sprints/sprint-3b.md) | ✅ |
 | 4a | [Arayüz Tasarım Görüşmesi](sprints/sprint-4a-design.md) · [tel kafes](sprints/sprint-4a-wireframes.html) · [palet önizlemesi](sprints/sprint-4a-palettes.html) | ✅ |
 | 4a-1 | [Sunucu Temeli ve Episode Viewer](sprints/sprint-4a-1.md) | ✅ |
+| 4a-2 | [Trained Agent ve Human Modları](sprints/sprint-4a-2.md) | ✅ |
 
 ## Rapora Eşleme (taslak)
 
