@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shadow Heist</title>
+  <link rel="stylesheet" href="styles/theme.css">
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Shadow Heist</span>
+    <nav class="tabs" role="tablist" aria-label="Modes">
+      <button role="tab" data-mode="live">Live training</button>
+      <button role="tab" data-mode="viewer">Episode viewer</button>
+      <button role="tab" data-mode="trained">Trained agent</button>
+      <button role="tab" data-mode="human">Human</button>
+    </nav>
+    <label class="run-select">Run
+      <select id="run-select" aria-label="Training run"></select>
+    </label>
+    <span class="conn" id="conn">connecting…</span>
+  </header>
+
+  <div class="banner" id="offline-banner" hidden>
+    <strong>Connection to the server was lost.</strong>
+    Retrying every 2 s… If you closed the terminal, start it again with
+    <code>python -m shadow_heist.cli.serve</code>
+  </div>
+
+  <main class="main">
+    <section class="stage" id="stage" aria-label="3D scene">
+      <span class="tag tag-decision" id="decision-tag" hidden></span>
+      <span class="badge" id="asof-badge" hidden></span>
+      <div class="layers" id="layers" hidden>
+        <span class="layers-label">Heatmap</span>
+        <span class="seg" id="heat-seg">
+          <button data-heat="off">Off</button><button data-heat="before">Before</button><button data-heat="after">After</button><button data-heat="auto">Auto</button>
+        </span>
+        <span class="layers-label">Arrows</span>
+        <span class="seg" id="arrow-seg">
+          <button data-arrows="off">Off</button><button data-arrows="on">On</button>
+        </span>
+      </div>
+      <div class="legend" id="legend" hidden>
+        <span>−200</span><i></i><span>+200</span>
+        <span class="legend-unknown"><b></b>not visited yet</span>
+      </div>
+      <div class="tooltip" id="cell-tooltip" hidden></div>
+      <div class="overlay" id="stage-overlay" hidden></div>
+    </section>
+
+    <aside class="side" id="side"></aside>
+  </main>
+
+  <footer class="player" id="player">
+    <button class="icon" data-act="start" title="First step">⏮</button>
+    <button class="icon" data-act="prev" title="Previous step (←)">◀</button>
+    <button class="icon play" data-act="toggle" title="Play / pause (Space)">▶</button>
+    <button class="icon" data-act="next" title="Next step (→)">▶|</button>
+    <span class="seg speed" id="speed-seg">
+      <button data-speed="0.5">0.5×</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+    </span>
+    <div class="timeline">
+      <div class="markers" id="markers"></div>
+      <input type="range" id="scrubber" min="0" max="0" value="0" aria-label="Step">
+    </div>
+    <span class="mono step-count" id="step-count">– / –</span>
+  </footer>
+
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="dialog">
+      <h3 id="modal-title"></h3>
+      <p id="modal-body"></p>
+      <p class="muted" id="modal-hint"></p>
+      <div class="dialog-actions"><button class="btn primary" id="modal-ok">OK</button></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

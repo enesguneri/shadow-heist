@@ -1,0 +1,207 @@
+// Uygulama girişi: sekmeler, eğitim seçici, bağlantı yoklaması ve modların paylaştığı parçalar.
+
+import { api } from "./api.js";
+import { el, fmt } from "./hud/hud.js";
+import { phaseFor } from "./logic/episode.js";
+import { EpisodeViewer } from "./modes/viewer.js";
+import { Player } from "./player.js";
+import { Scene } from "./scene/scene.js";
+
+const $ = (selector) => document.querySelector(selector);
+const store = {
+  // Tarayıcıda yalnızca kolaylık için (son sekme, son eğitim); yoksa varsayılanlar kullanılır.
+  get(key) { try { return localStorage.getItem(`shadow-heist:${key}`); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(`shadow-heist:${key}`, value); } catch { /* yok say */ } },
+};
+
+const PLACEHOLDERS = {
+  live: ["Live training", "Starting and watching a training run from the browser arrives in Sprint 4a-3. Until then, train from a terminal:", "python -m shadow_heist.cli.train --level level_02 --episodes 50000"],
+  trained: ["Trained agent", "Watching the trained agent, the shortest-path agent and the random agent on the same seed arrives in Sprint 4a-2.", null],
+  human: ["Human", "Playing the thief yourself with the keyboard arrives in Sprint 4a-2.", null],
+};
+
+// ------------------------------------------------------------------ ortak parçalar
+const tooltip = $("#cell-tooltip");
+const app = {
+  side: $("#side"),
+  decisionTag: $("#decision-tag"),
+  maps: null,
+  heatMode: "auto",
+  arrows: false,
+  frame: null,
+
+  overlay(content) {
+    const overlay = $("#stage-overlay");
+    overlay.hidden = content === null;
+    overlay.replaceChildren(...(content ? [content] : []));
+  },
+
+  showError(title, body, hint = "") {
+    $("#modal-title").textContent = title;
+    $("#modal-body").textContent = body;
+    $("#modal-hint").textContent = hint;
+    $("#modal").hidden = false;
+    $("#modal-ok").focus();
+  },
+
+  setMaps(maps, badgeText) {
+    app.maps = maps;
+    const badge = $("#asof-badge");
+    badge.hidden = !maps;
+    badge.textContent = badgeText ?? "";
+    $("#layers").hidden = !maps;
+    app.refreshHeat(app.frame);
+  },
+
+  /** Isı haritasını o anki kareye ve seçili faza göre çizer (Auto: has_item'ı izler). */
+  refreshHeat(frame) {
+    app.frame = frame;
+    const phase = app.maps ? phaseFor(app.heatMode, frame) : null;
+    app.scene.setHeat(phase ? app.maps[phase] : null, app.arrows && phase !== null);
+    $("#legend").hidden = phase === null;
+  },
+};
+
+app.scene = new Scene($("#stage"), {
+  onHoverCell(hit) {
+    const phase = app.maps ? phaseFor(app.heatMode, app.frame) : null;
+    if (!hit || !phase) return (tooltip.hidden = true);
+    const [r, c] = hit.cell;
+    const m = app.maps[phase];
+    const value = m.value[r][c];
+    tooltip.textContent = value === null
+      ? `(${r}, ${c}) · not visited yet`
+      : `(${r}, ${c}) · V ${fmt.num(value)} · visits ${fmt.int(m.visits[r][c])} · states ${m.states[r][c]}`;
+    tooltip.style.left = `${hit.x + 14}px`;
+    tooltip.style.top = `${hit.y + 14}px`;
+    tooltip.hidden = false;
+  },
+});
+app.player = new Player($("#player"), (k) => modes[currentMode]?.showFrame?.(k));
+const modes = { viewer: new EpisodeViewer(app) };
+let currentMode = store.get("mode") ?? "viewer";
+let runs = [];
+let current = null; // { detail, history }
+
+$("#modal-ok").addEventListener("click", () => ($("#modal").hidden = true));
+document.querySelectorAll("#heat-seg button").forEach((b) => b.addEventListener("click", () => {
+  app.heatMode = b.dataset.heat;
+  syncSegs();
+  app.refreshHeat(app.frame);
+}));
+document.querySelectorAll("#arrow-seg button").forEach((b) => b.addEventListener("click", () => {
+  app.arrows = b.dataset.arrows === "on";
+  syncSegs();
+  app.refreshHeat(app.frame);
+}));
+function syncSegs() {
+  document.querySelectorAll("#heat-seg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.heat === app.heatMode));
+  document.querySelectorAll("#arrow-seg button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.arrows === "on") === app.arrows));
+}
+syncSegs();
+
+// Klavye: Space oynat/duraklat, ← → bir kare (yazı kutusundayken değil).
+document.addEventListener("keydown", (e) => {
+  if (currentMode !== "viewer" || e.target.closest("input, select, textarea") || !$("#modal").hidden) return;
+  if (e.key === " ") { e.preventDefault(); app.player.toggle(); }
+  if (e.key === "ArrowLeft") app.player.step(-1);
+  if (e.key === "ArrowRight") app.player.step(1);
+});
+
+// ------------------------------------------------------------------ sekmeler
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => selectMode(b.dataset.mode)));
+
+function selectMode(mode) {
+  modes[currentMode]?.close?.();
+  currentMode = mode;
+  store.set("mode", mode);
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === mode));
+  showMode();
+}
+
+function showMode() {
+  app.overlay(null);
+  app.decisionTag.hidden = true;
+  if (!current) return showEmpty();
+  if (modes[currentMode]) return modes[currentMode].open(current.detail, current.history);
+  app.player.clear();
+  app.setMaps(null);
+  app.scene.setMap(current.detail.map);
+  const [title, text, command] = PLACEHOLDERS[currentMode];
+  app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, title), el("p", {}, text), command ? el("code", {}, command) : null));
+}
+
+function showEmpty() {
+  // Ekran 8a: hiç bitmiş eğitim yok.
+  app.player.clear();
+  app.setMaps(null);
+  app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, "Episodes"), el("p", {}, "Nothing to list yet.")));
+  app.overlay(el("div", { class: "box" },
+    el("b", {}, "No trained runs found"),
+    el("p", { class: "muted" }, "The viewer needs a finished training run in models/. Train one from a terminal:"),
+    el("code", {}, "python -m shadow_heist.cli.train --level level_02 --episodes 50000"),
+    el("p", { class: "muted" }, "Then reload this page.")));
+}
+
+// ------------------------------------------------------------------ eğitim seçici
+const select = $("#run-select");
+select.addEventListener("change", () => selectRun(select.value));
+
+async function loadRuns() {
+  runs = await api.runs();
+  select.replaceChildren(...runs.map((r) => el("option", { value: r.id, disabled: !r.complete },
+    `${r.level} · seed${r.seed}${r.guard_enabled ? "" : " · no guard"}${r.complete ? "" : " (incomplete)"}`)));
+  const complete = runs.filter((r) => r.complete);
+  const preferred = [store.get("run"), "level_02_seed0"].find((id) => complete.some((r) => r.id === id));
+  const choice = preferred ?? complete[0]?.id;
+  if (!choice) {
+    select.disabled = true;
+    select.append(el("option", { selected: true }, "none"));
+    current = null;
+    return showMode();
+  }
+  select.value = choice;
+  await selectRun(choice);
+}
+
+async function selectRun(id) {
+  store.set("run", id);
+  app.overlay(el("div", { class: "box" }, el("div", { class: "spinner" }), el("b", {}, "Loading training run…")));
+  try {
+    const [detail, history] = await Promise.all([api.run(id), api.history(id)]);
+    current = { detail, history };
+  } catch (error) {
+    app.overlay(null);
+    return app.showError("Could not open this training run", error.message);
+  }
+  modes.viewer.episode = null;
+  app.scene.setMap(current.detail.map);
+  showMode();
+}
+
+// ------------------------------------------------------------------ bağlantı (karar 6.4)
+let online = null;
+async function checkConnection() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 1500);
+  let ok = true;
+  try {
+    await api.health(controller.signal);
+  } catch {
+    ok = false;
+  }
+  clearTimeout(timeout);
+  if (ok !== online) {
+    online = ok;
+    $("#offline-banner").hidden = ok;
+    document.body.classList.toggle("offline", !ok);
+    $("#conn").textContent = ok ? "connected" : "disconnected";
+    $("#conn").className = `conn ${ok ? "ok" : "down"}`;
+  }
+}
+setInterval(checkConnection, 2000);
+
+// ------------------------------------------------------------------ başlangıç
+document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === currentMode));
+await checkConnection();
+loadRuns().catch((error) => app.showError("Could not load training runs", error.message));

@@ -9,6 +9,9 @@ Ortam ve ajan, eğitimle aynı fonksiyondan (`make_run`) ve aynı tohumlarla kur
 yeniden üretilen bölüm orijinalinin birebir aynısıdır.
 """
 
+from collections.abc import Callable
+
+from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.config import EnvConfig, TrainConfig
 from shadow_heist.env.grid_map import GridMap
 from shadow_heist.training.checkpoints import CheckpointStore, restore
@@ -22,7 +25,12 @@ def replay_episode(
     config: TrainConfig,
     store: CheckpointStore,
     episode: int,
+    before_record: Callable[[QLearningAgent], None] | None = None,
 ) -> RecordedEpisode:
+    """Bölüm N'i yeniden üretir.
+
+    `before_record`, bölüm N başlamadan hemen önceki ajanla çağrılır (ör. o anki ısı haritası için).
+    """
     if not 0 <= episode < config.episodes:
         raise ValueError(f"Bölüm {episode} eğitim aralığının (0..{config.episodes - 1}) dışında")
     env, agent = make_run(grid_map, env_config, config)
@@ -30,4 +38,6 @@ def replay_episode(
     restore(checkpoint, agent, env)
     for k in range(checkpoint.episode, episode):
         run_training_episode(env, agent, k, config)
+    if before_record is not None:
+        before_record(agent)
     return record_episode(env, agent, episode, config)

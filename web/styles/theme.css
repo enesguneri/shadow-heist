@@ -1,0 +1,53 @@
+/* Palet A · Night Museum ve IBM Plex yazı tipleri (kararlar 7.1–7.4).
+   Renklerin tek kaynağı burasıdır; 3D sahne de renklerini buradaki değişkenlerden okur. */
+
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  /* Arayüz */
+  --bg: #14181F;
+  --panel: #1A2029;
+  --line: #2A323E;
+  --chip: #252D38;
+  --text: #E6E9EE;
+  --muted: #8C95A3;
+  --bar: #4A5566;
+  --on-accent: #14181F;
+
+  /* Anlamlı renkler */
+  --explore: #C98BD9;
+  --exploit: #7FB7A4;
+  --vision: #E8A33D;
+  --alarm: #C8463D;
+  --escaped: #7FB7A4;
+  --detected: #C8463D;
+  --timeout: #8C95A3;
+
+  /* Isı haritası (heat.js ile aynı değerler) */
+  --heat-neg: #C8463D;
+  --heat-mid: #2A313B;
+  --heat-pos: #4FA3A5;
+
+  /* 3D sahne */
+  --scene-floor: #1F2630;
+  --scene-wall: #3B4452;
+  --scene-shadow: #0D1015;
+  --scene-thief: #7FB7A4;
+  --scene-guard: #D9DEE5;
+  --scene-treasure: #D4AF37;
+  --scene-exit: #2F6B4F;
+
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}

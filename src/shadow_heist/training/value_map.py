@@ -12,6 +12,7 @@ ağırlıklı ortalamasıdır. Sık yaşanan durumlar haritayı daha çok belirl
 import numpy as np
 
 from shadow_heist.agents.q_learning_agent import QLearningAgent
+from shadow_heist.env.actions import NUM_ACTIONS
 from shadow_heist.env.grid_map import GridMap
 
 
@@ -33,3 +34,40 @@ def value_map(agent: QLearningAgent, grid_map: GridMap, has_item: bool) -> np.nd
         result = weighted / weights
     result[weights == 0] = np.nan
     return result
+
+
+def _learned_states(agent: QLearningAgent, has_item: bool):
+    """Bu fazdaki, en az bir kez güncellenmiş durumlar: (satır, sütun, ziyaret, Q-değerleri)."""
+    for state, values in agent.q_table.items():
+        count = agent.visits.get(state, 0)
+        if state[2] == int(has_item) and count > 0:
+            yield state[0], state[1], count, values
+
+
+def policy_map(agent: QLearningAgent, grid_map: GridMap, has_item: bool) -> np.ndarray:
+    """Hücre başına politika: ziyaret ağırlıklı ortalama Q-vektörünün en büyük olduğu eylem.
+
+    Sonuç tamsayı dizisidir (eylem indisi); bilinmeyen hücreler ve duvarlar -1.
+    Ok, o hücrede "çoğu durumda" ajanın ne yapmayı öğrendiğini gösterir; tek bir durumun
+    kararı değildir (gardiyanın konumuna göre gerçek karar farklı olabilir).
+    """
+    weighted = np.zeros((grid_map.height, grid_map.width, NUM_ACTIONS))
+    weights = np.zeros((grid_map.height, grid_map.width))
+    for row, col, count, values in _learned_states(agent, has_item):
+        weighted[row, col] += count * values
+        weights[row, col] += count
+    result = weighted.argmax(axis=2)
+    result[weights == 0] = -1
+    return result
+
+
+def cell_counts(
+    agent: QLearningAgent, grid_map: GridMap, has_item: bool
+) -> tuple[np.ndarray, np.ndarray]:
+    """Hücre başına (toplam ziyaret sayısı, öğrenilmiş durum sayısı). Isı haritası ipucu için."""
+    visits = np.zeros((grid_map.height, grid_map.width), dtype=np.int64)
+    states = np.zeros_like(visits)
+    for row, col, count, _ in _learned_states(agent, has_item):
+        visits[row, col] += count
+        states[row, col] += 1
+    return visits, states
