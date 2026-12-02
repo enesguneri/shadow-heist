@@ -116,9 +116,26 @@ level_01'dekilerden uzun ve eğitimin başında çoğu 300 adımlık zaman aşı
 Ayrıca level_02 eğitimi bu sefer ~6.4 dk sürdü (Sprint 3a'da ~2 dk). Bilgisayar ölçüm sırasında pildeydi ve aynı anda başka işler
 çalışıyordu; yavaşlamanın nedeni **doğrulanmadı**.
 
-Olası çözüm (Enes'in kararına bırakıldı): kontrol noktası aralığını 1000'den 250'ye indirmek, yeniden koşulan bölüm sayısını 4'te
-bire düşürür (level_02'de en kötü durum, eğitimin başındaki uzun bölümler için tahminen ~4 sn; ölçülmedi). Bedeli disk: level_02'nin 50 kontrol noktası şu an 8.1 MB, 200 kontrol noktası
-~32 MB olur (`models/` depoya girmez).
+**Karar (02.12.2026): kontrol noktası aralığı 1000'den 250'ye indirildi.** `train` komutunun `--checkpoint-every` varsayılanı
+ve `CheckpointStore`'un varsayılanı 250 oldu; level_01 ve level_02 yeniden eğitildi. Yeni eğitimlerin `history.csv` ve
+`q_final.npz` dosyaları eskileriyle **bit bit aynı** çıktı. Bu beklenen bir sonuç: kontrol noktası almak yalnızca durumu okur,
+ajanın kararlarını ve rastgele sayı dizisini değiştirmez.
+
+Eski (1000) ve yeni (250) kontrol noktalarıyla aynı bölümler, aynı oturumda arka arkaya ölçüldü (bilgisayar bu sefer daha hızlıydı;
+level_02 eğitimi 384 sn yerine 130 sn sürdü):
+
+| İstek | Aralık 1000 | Aralık 250 |
+|---|---|---|
+| level_01, bölüm 914 | 0.90 sn | 0.19 sn |
+| level_02, bölüm 914 | 4.63 sn | 0.76 sn |
+| level_02, bölüm 999 (1000'lik aralıkta en kötü durum) | 4.93 sn | 1.12 sn |
+| level_02, bölüm 49.999 | 2.70 sn | 0.83 sn |
+| level_02, bölüm 249 (250'lik aralıkta en kötü durum) | 1.37 sn | 1.33 sn |
+
+Yani en kötü durum ~4.9 sn'den ~1.3 sn'ye indi. Yukarıdaki 13.8 sn'lik ölçümle buradaki 4.63 sn arasındaki fark aralıktan değil,
+bilgisayarın o anki durumundan (pil, arka plan yükü); bu yüzden karşılaştırma yalnızca aynı oturumdaki sayılarla yapılmalı.
+Bedeli disk: level_02'nin kontrol noktaları 50 dosya / 8.1 MB yerine 200 dosya / 33 MB, level_01'inkiler 756 KB yerine 3.1 MB
+(`models/` depoya girmez).
 
 ## Karşılaşılan Sorunlar
 

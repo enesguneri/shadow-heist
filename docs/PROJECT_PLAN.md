@@ -324,9 +324,10 @@ Amaç: Ajanın sadece **öğrenmiş halini** değil, **öğrenirken** nasıl de�
 - Eğitim her bölümün **özetini** kaydeder (no, sonuç, getiri, adım, ε) → küçük bir dosya.
   Arayüzde filtrelenebilir bölüm listesi: *"ilk başarılı kaçış"*, *"tespit edilenler"* vb.
 - Bölümün tam kaydı **yeniden simülasyonla** üretilir (her bölümü diske yazmak yüzlerce MB tutardı):
-  1. Eğitim her **1000** bölümde bir *kontrol noktası* kaydeder: Q-tablosu + ε + tüm rastgele sayı üreteçlerinin (RNG) durumu.
+  1. Eğitim her **250** bölümde bir *kontrol noktası* kaydeder: Q-tablosu + ε + tüm rastgele sayı üreteçlerinin (RNG) durumu.
+     (Önce 1000'di; Sprint 4a-1'deki ölçümlerden sonra 250'ye indirildi, bkz. `sprints/sprint-4a-1.md`.)
   2. Bölüm N istenince en yakın önceki kontrol noktası yüklenir, araya kalan bölümler render'sız
-     (saniyenin altında) yeniden koşulur, N. bölüm adım adım kaydedilip oynatılır.
+     yeniden koşulur (birkaç saniye), N. bölüm adım adım kaydedilip oynatılır.
   > 💡 **Öğretici not:** Bu, sözde-rastgele (pseudo-random) üreteçlerin bir özelliğidir: aynı başlangıç
   > durumu → aynı sayı dizisi. Ortam yine stokastiktir; biz sadece "zarların geçmişteki atışlarını"
   > tekrar üretebiliyoruz. Bunun için tüm rastgelelik tek merkezden yönetilen `np.random.Generator`'lardan gelmek zorunda.
@@ -491,6 +492,7 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 | 3D kapsamı | **Minimal 3D:** basit geometriler, izometrik kamera; ışık/gölge cilası Sprint 4b'de. |
 | Web arayüzü ayrıntıları (02.12.2026) | Tasarım görüşmesinde karara bağlandı: `docs/sprints/sprint-4a-design.md` (8 konu, 1.1–8.8). |
 | Öğrenmeyi izleme | **Ana özellik:** canlı eğitim modu + değer ısı haritası + keşif/sömürü işareti; ayrıca istenen bölüm (ör. "Bölüm 1234") yeniden simülasyonla izlenebilir. |
+| Kontrol noktası aralığı (02.12.2026) | **250 bölüm** (önce 1000). level_02'de bir bölümü açmak 8–14 sn sürüyordu; yeniden koşulan bölüm sayısı 4'te bire indi. Bedeli diskte ~4 kat daha fazla yer (`models/` depoya girmez). |
 
 ### ❓ Açık sorular
 
