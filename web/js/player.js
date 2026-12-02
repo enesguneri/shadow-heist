@@ -8,6 +8,7 @@ export class Player {
   constructor(root, onFrame) {
     this.root = root;
     this.onFrame = onFrame;
+    this.onEnd = null; // Oynatma kendiliğinden son kareye ulaşınca çağrılır (Trained agent: sonraki bölüm)
     this.frames = [];
     this.index = 0;
     this.speed = 1;
@@ -84,7 +85,10 @@ export class Player {
     if (this.index >= this.frames.length - 1) this.seek(0);
     this.pause();
     this.timer = setInterval(() => {
-      if (this.index >= this.frames.length - 1) return this.pause();
+      if (this.index >= this.frames.length - 1) {
+        this.pause();
+        return this.onEnd?.();
+      }
       this.seek(this.index + 1, { keepPlaying: true });
     }, 1000 / (STEPS_PER_SECOND_AT_1X * this.speed));
     this.playButton.textContent = "⏸";

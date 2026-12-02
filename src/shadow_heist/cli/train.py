@@ -18,7 +18,7 @@ from shadow_heist.env.grid_map import load_level
 from shadow_heist.env.stealth_env import Outcome
 from shadow_heist.training.checkpoints import CheckpointStore
 from shadow_heist.training.episode_log import save_history
-from shadow_heist.training.evaluator import evaluate
+from shadow_heist.training.evaluator import EVAL_SEED, evaluate
 from shadow_heist.training.run_files import RunFiles, RunInfo
 from shadow_heist.training.trainer import EpisodeRecord, make_run, train
 
@@ -74,8 +74,11 @@ def main() -> None:
     print(f"\nÇıktı klasörü: {files.directory}")
 
     print(f"\nDeğerlendirme ({args.eval_episodes} bölüm, keşif kapalı):")
+    reports = []
     for candidate in (agent, ShortestPathAgent(grid), RandomAgent(seed=config.seed)):
-        print("  " + evaluate(env, candidate, episodes=args.eval_episodes).summary())
+        reports.append(evaluate(env, candidate, episodes=args.eval_episodes))
+        print("  " + reports[-1].summary())
+    files.save_evaluation(reports, seed=EVAL_SEED)
 
 
 if __name__ == "__main__":

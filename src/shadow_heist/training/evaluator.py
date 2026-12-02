@@ -7,6 +7,8 @@ from shadow_heist.agents.base_agent import Agent
 from shadow_heist.env.stealth_env import Outcome, StealthEnv
 from shadow_heist.training.rollout import run_episode
 
+EVAL_SEED = 10_000  # Değerlendirme bölümlerinin ilk tohumu (eğitim tohumlarından ayrı)
+
 
 @dataclass(frozen=True)
 class EvaluationReport:
@@ -28,7 +30,7 @@ class EvaluationReport:
 
 
 def evaluate(
-    env: StealthEnv, agent: Agent, episodes: int = 1000, seed: int = 10_000
+    env: StealthEnv, agent: Agent, episodes: int = 1000, seed: int = EVAL_SEED
 ) -> EvaluationReport:
     """Her bölüm farklı ama tekrarlanabilir bir tohumla (seed + i) başlatılır."""
     with agent.evaluation():

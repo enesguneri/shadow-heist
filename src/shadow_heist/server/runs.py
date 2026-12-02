@@ -6,7 +6,7 @@ Böylece aynı mantık `TestClient` olmadan da test edilebilir.
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,6 +15,8 @@ from shadow_heist.env.actions import Action
 from shadow_heist.env.grid_map import GridMap, Tile, load_level
 from shadow_heist.server.protocol import (
     AgentMaps,
+    EvaluationRow,
+    EvaluationView,
     FrameView,
     GuardState,
     HistoryView,
@@ -46,6 +48,10 @@ class EpisodeNotFound(LookupError):
 
 class RunIncomplete(LookupError):
     """Eğitim yarım kalmış: q_final.npz veya history.csv yok."""
+
+
+class EvaluationMissing(LookupError):
+    """Eğitim klasöründe evaluation.json yok (Sprint 4a-2'den önce eğitilmiş olabilir)."""
 
 
 @dataclass(frozen=True)
@@ -183,12 +189,12 @@ class RunRepository:
         )
 
     def history(self, run_id: str) -> list[EpisodeRecord]:
-        run = self._complete(run_id)
+        run = self.require_complete(run_id)
         path = run.files.history_path
         return _cached_history(str(path), path.stat().st_mtime_ns)
 
     def final_maps(self, run_id: str) -> AgentMaps:
-        run = self._complete(run_id)
+        run = self.require_complete(run_id)
         agent = QLearningAgent.load(run.files.model_path)
         return agent_maps(agent, run.grid)
 
@@ -199,7 +205,7 @@ class RunRepository:
 
         Isı haritası, bölüm başlamadan hemen önceki Q-tablosundan hesaplanır (karar 3.6).
         """
-        run = self._complete(run_id)
+        run = self.require_complete(run_id)
         if not 0 <= episode < run.info.train.episodes:
             raise EpisodeNotFound(episode)
         store = CheckpointStore(run.info.checkpoint_every, run.files.checkpoint_dir)
@@ -214,7 +220,15 @@ class RunRepository:
         )
         return recorded.record, [frame_view(f) for f in recorded.frames], captured[0]
 
-    def _complete(self, run_id: str) -> Run:
+    def evaluation(self, run_id: str) -> EvaluationView:
+        run = self.require_complete(run_id)
+        if not run.files.evaluation_path.exists():
+            raise EvaluationMissing(run_id)
+        reports, seed = run.files.load_evaluation()
+        return EvaluationView(seed=seed, reports=[EvaluationRow(**asdict(r)) for r in reports])
+
+    def require_complete(self, run_id: str) -> Run:
+        """Eğitimi döndürür; q_final.npz veya history.csv yoksa RunIncomplete fırlatır."""
         run = self.get(run_id)
         if not run.complete:
             raise RunIncomplete(run_id)

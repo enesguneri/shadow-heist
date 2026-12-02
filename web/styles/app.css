@@ -10,6 +10,12 @@ button { font: inherit; color: inherit; }
 code, .mono { font-family: var(--font-mono); }
 .muted { color: var(--muted); }
 [hidden] { display: none !important; }
+/* Satırlar açıkça atanır: gizli uyarı şeridi (display: none) ızgara öğesi sayılmadığı için
+   aksi hâlde ana alan ve oynatma çubuğu bir satır yukarı kayıyor, altta boş bir şerit kalıyordu. */
+.topbar { grid-row: 1; }
+.banner { grid-row: 2; }
+.main { grid-row: 3; }
+.player { grid-row: 4; }
 
 /* ------------------------------------------------------------------ üst çubuk */
 .topbar { display: flex; align-items: center; gap: 22px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -139,3 +145,13 @@ table.list tbody tr.sel { background: var(--chip); box-shadow: inset 3px 0 0 var
 .dialog h3 { margin: 0 0 8px; font-size: 16px; }
 .dialog p { margin: 0 0 6px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+/* ---------------------------------------------------------------- Sprint 4a-2: Trained agent + Human */
+body.no-player .main { grid-row: 3 / 5; }
+body.no-player .player { display: none; }
+.tag.slipped { background: var(--vision); color: var(--on-accent); }
+.check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.check input { accent-color: var(--vision); margin: 0; }
+kbd { font: 12px var(--font-mono); background: var(--chip); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 1px 6px; color: var(--text); }
+.advice-line { margin: 6px 0 0; font-size: 12px; }
+.sec h4 .seg { text-transform: none; letter-spacing: 0; }

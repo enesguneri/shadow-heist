@@ -1,8 +1,10 @@
 // Uygulama girişi: sekmeler, eğitim seçici, bağlantı yoklaması ve modların paylaştığı parçalar.
 
-import { api } from "./api.js";
+import { ApiError, api } from "./api.js";
 import { el, fmt } from "./hud/hud.js";
 import { phaseFor } from "./logic/episode.js";
+import { HumanMode } from "./modes/human.js";
+import { TrainedAgent } from "./modes/trained.js";
 import { EpisodeViewer } from "./modes/viewer.js";
 import { Player } from "./player.js";
 import { Scene } from "./scene/scene.js";
@@ -16,8 +18,6 @@ const store = {
 
 const PLACEHOLDERS = {
   live: ["Live training", "Starting and watching a training run from the browser arrives in Sprint 4a-3. Until then, train from a terminal:", "python -m shadow_heist.cli.train --level level_02 --episodes 50000"],
-  trained: ["Trained agent", "Watching the trained agent, the shortest-path agent and the random agent on the same seed arrives in Sprint 4a-2.", null],
-  human: ["Human", "Playing the thief yourself with the keyboard arrives in Sprint 4a-2.", null],
 };
 
 // ------------------------------------------------------------------ ortak parçalar
@@ -42,6 +42,28 @@ const app = {
     $("#modal-hint").textContent = hint;
     $("#modal").hidden = false;
     $("#modal-ok").focus();
+  },
+
+  // Son Q-tablosunun ısı haritası ve değerlendirme sonucu: Trained agent ve Human ortak kullanır,
+  // eğitim başına bir kez istenir.
+  cache: new Map(),
+  finalMaps(runId) {
+    return app.cached(`maps:${runId}`, () => api.valueMap(runId));
+  },
+  evaluation(runId) {
+    // Değerlendirme kaydı yoksa (404) null: panel "No saved evaluation" der.
+    return app.cached(`eval:${runId}`, () => api.evaluation(runId).catch((error) => {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }));
+  },
+  cached(key, load) {
+    if (!app.cache.has(key)) {
+      const promise = load();
+      app.cache.set(key, promise);
+      promise.catch(() => app.cache.delete(key)); // Hata kalıcı olmasın: sonraki istekte yeniden dene
+    }
+    return app.cache.get(key);
   },
 
   setMaps(maps, badgeText) {
@@ -78,7 +100,7 @@ app.scene = new Scene($("#stage"), {
   },
 });
 app.player = new Player($("#player"), (k) => modes[currentMode]?.showFrame?.(k));
-const modes = { viewer: new EpisodeViewer(app) };
+const modes = { viewer: new EpisodeViewer(app), trained: new TrainedAgent(app), human: new HumanMode(app) };
 let currentMode = store.get("mode") ?? "viewer";
 let runs = [];
 let current = null; // { detail, history }
@@ -100,9 +122,12 @@ function syncSegs() {
 }
 syncSegs();
 
-// Klavye: Space oynat/duraklat, ← → bir kare (yazı kutusundayken değil).
+// Klavye (yazı kutusundayken ve bir pencere açıkken değil): Human modunda tuşlar hamledir;
+// oynatma çubuğu olan modlarda Space oynat/duraklat, ← → bir kare.
 document.addEventListener("keydown", (e) => {
-  if (currentMode !== "viewer" || e.target.closest("input, select, textarea") || !$("#modal").hidden) return;
+  if (e.target.closest("input, select, textarea") || document.querySelector(".modal:not([hidden])")) return;
+  if (!current || !modes[currentMode]) return;
+  if (currentMode === "human") return modes.human.onKey(e);
   if (e.key === " ") { e.preventDefault(); app.player.toggle(); }
   if (e.key === "ArrowLeft") app.player.step(-1);
   if (e.key === "ArrowRight") app.player.step(1);
@@ -122,10 +147,15 @@ function selectMode(mode) {
 function showMode() {
   app.overlay(null);
   app.decisionTag.hidden = true;
-  if (!current) return showEmpty();
-  if (modes[currentMode]) return modes[currentMode].open(current.detail, current.history);
   app.player.clear();
+  app.player.onEnd = null;
   app.setMaps(null);
+  document.body.classList.toggle("no-player", currentMode === "human"); // Karar 6.3
+  if (!current) return showEmpty();
+  if (modes[currentMode]) {
+    return modes[currentMode].open(current.detail, current.history)
+      .catch((error) => app.showError("Could not open this mode", error.message));
+  }
   app.scene.setMap(current.detail.map);
   const [title, text, command] = PLACEHOLDERS[currentMode];
   app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, title), el("p", {}, text), command ? el("code", {}, command) : null));
@@ -138,7 +168,7 @@ function showEmpty() {
   app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, "Episodes"), el("p", {}, "Nothing to list yet.")));
   app.overlay(el("div", { class: "box" },
     el("b", {}, "No trained runs found"),
-    el("p", { class: "muted" }, "The viewer needs a finished training run in models/. Train one from a terminal:"),
+    el("p", { class: "muted" }, "This mode needs a finished training run in models/. Train one from a terminal:"),
     el("code", {}, "python -m shadow_heist.cli.train --level level_02 --episodes 50000"),
     el("p", { class: "muted" }, "Then reload this page.")));
 }
@@ -175,6 +205,7 @@ async function selectRun(id) {
     return app.showError("Could not open this training run", error.message);
   }
   modes.viewer.episode = null;
+  Object.values(modes).forEach((mode) => mode.runChanged?.());
   app.scene.setMap(current.detail.map);
   showMode();
 }

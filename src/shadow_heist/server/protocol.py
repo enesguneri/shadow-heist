@@ -6,7 +6,9 @@ adlarıyla (`"UP"`, `"NORTH"`) gönderilir; böylece tarayıcı tarafı Python'd
 bağımlı kalmaz.
 """
 
-from pydantic import BaseModel
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field
 
 Cell = tuple[int, int]
 
@@ -101,3 +103,78 @@ class EpisodeView(BaseModel):
     actions: list[str]  # q_values dizilerinin eylem sırası
     frames: list[FrameView]
     maps: AgentMaps  # Bölüm başlamadan hemen önceki Q-tablosundan
+
+
+# ------------------------------------------------ Sprint 4a-2: Trained agent + Human
+AgentName = Literal["q-learning", "shortest-path", "random"]
+ActionName = Literal["UP", "DOWN", "LEFT", "RIGHT", "WAIT"]
+Seed = Annotated[int, Field(ge=0, le=2**31 - 1)]  # JavaScript sayılarına sığsın diye 31 bit
+
+
+class EvaluationRow(BaseModel):
+    agent: str
+    episodes: int
+    success_rate: float  # Hazineyle kaçış
+    detection_rate: float  # Alarm + yakalanma
+    timeout_rate: float
+    treasure_rate: float
+    mean_return: float
+    mean_steps: float
+
+
+class EvaluationView(BaseModel):
+    """Eğitim sonundaki keşifsiz değerlendirme (`evaluation.json`)."""
+
+    seed: int  # İlk değerlendirme bölümünün tohumu; i. bölüm seed + i ile başlar
+    reports: list[EvaluationRow]
+
+
+class PlayRequest(BaseModel):
+    run: str
+    agent: AgentName
+    seed: Seed
+
+
+class PlayView(BaseModel):
+    """Bir ajanın `seed` tohumlu bölümü; aynı istek her zaman aynı kareleri verir."""
+
+    run: str
+    agent: AgentName
+    seed: int
+    outcome: str
+    total_reward: float
+    steps: int
+    picked_item: bool
+    actions: list[str]
+    frames: list[FrameView]  # Q-learning dışındaki ajanlarda q_values boştur
+
+
+class AdviceView(BaseModel):
+    """Eğitilmiş ajanın bu durumdaki görüşü (karar 4.5)."""
+
+    actions: list[str]  # q_values dizisinin eylem sırası
+    q_values: list[float]
+    best: list[str]  # Açgözlü en iyi eylem(ler); eşitlikte hepsi
+    known: bool  # Ajan bu durumu eğitimde hiç gördü mü (görmediyse değerler 0)
+
+
+class HumanNewRequest(BaseModel):
+    run: str
+    seed: Seed
+    advice: bool = False
+
+
+class HumanStepRequest(BaseModel):
+    action: ActionName
+    advice: bool = False
+
+
+class HumanView(BaseModel):
+    """İnsan oyununun son durumu: her hamleden sonra yalnızca yeni kare gönderilir."""
+
+    id: str
+    seed: int
+    frame: FrameView
+    done: bool
+    outcome: str | None
+    advice: AdviceView | None  # İstenmediyse ya da bölüm bittiyse None

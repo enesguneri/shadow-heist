@@ -7,12 +7,16 @@ Q-değerleri. Görüş alanı gözlemden yeniden hesaplanır; böylece kayıt or
 
 from dataclasses import dataclass
 
+import numpy as np
+
+from shadow_heist.agents.base_agent import Agent
 from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.config import GuardConfig, TrainConfig
-from shadow_heist.env.actions import Action, Position
+from shadow_heist.env.actions import NUM_ACTIONS, Action, Position
 from shadow_heist.env.grid_map import GridMap
 from shadow_heist.env.guard import GuardView
-from shadow_heist.env.stealth_env import Observation, StealthEnv
+from shadow_heist.env.state_encoder import encode
+from shadow_heist.env.stealth_env import Observation, Outcome, StealthEnv
 from shadow_heist.env.vision import visible_cells
 from shadow_heist.training.trainer import EpisodeRecord, StepTrace, run_training_episode
 
@@ -95,3 +99,85 @@ def record_episode(
     collector = _FrameCollector(env)
     record = run_training_episode(env, agent, episode, config, on_step=collector)
     return RecordedEpisode(record=record, frames=tuple(collector.frames))
+
+
+# ------------------------------------------------ öğrenmeden oynatma (Sprint 4a-2)
+@dataclass(frozen=True)
+class RecordedPlay:
+    """Öğrenme olmadan (ε = 0) oynanmış bir bölüm: Trained agent modu için."""
+
+    outcome: Outcome
+    total_reward: float
+    steps: int
+    picked_item: bool
+    frames: tuple[Frame, ...]
+
+
+class FrameRecorder:
+    """Adım adım ilerleyen bir oyunun karelerini tutar (ajan da insan da bunu kullanır)."""
+
+    def __init__(self, env: StealthEnv, observation: Observation) -> None:
+        self._collector = _FrameCollector(env)
+        self._start = observation
+        self.observation = observation
+        self.done = False
+        self.outcome: Outcome | None = None
+
+    @property
+    def frames(self) -> tuple[Frame, ...]:
+        if not self._collector.frames:
+            # Henüz hamle yok: yalnızca başlangıç karesi.
+            env = self._collector.env
+            start = self._start
+            vision = _vision(env.grid_map, start, env.config.guard)
+            return (Frame(0, start.thief, start.has_item, start.guard, vision),)
+        return tuple(self._collector.frames)
+
+    @property
+    def total_reward(self) -> float:
+        return self._collector.total
+
+    def step(self, action: Action, q_values: np.ndarray) -> Frame:
+        """Eylemi uygular, yeni kareyi kaydedip döndürür."""
+        if self.done:
+            raise RuntimeError("Bölüm bitti; yeni hamle yapılamaz")
+        result = self._collector.env.step(action)
+        self._collector(StepTrace(self.observation, action, False, q_values, result))
+        self.observation = result.observation
+        if result.terminated or result.truncated:
+            self.done = True
+            self.outcome = result.info["outcome"]
+        return self._collector.frames[-1]
+
+
+def known_q_values(agent: QLearningAgent, observation: Observation) -> np.ndarray | None:
+    """Ajanın bu durum için öğrendiği Q-değerleri; durum hiç görülmediyse None.
+
+    `agent.q_values` görülmemiş durum için tabloya sıfır satırı ekler; burada tablo değiştirilmez.
+    """
+    return agent.q_table.get(encode(observation))
+
+
+def record_play(env: StealthEnv, agent: Agent, seed: int) -> RecordedPlay:
+    """Ajanı keşif kapalıyken `seed` tohumlu bir bölümde oynatır ve her adımı kaydeder.
+
+    Q-learning ajanında karelere ajanın baktığı Q-değerleri de yazılır; diğer ajanlarda boş kalır.
+    """
+    observation, _ = env.reset(seed=seed)
+    recorder = FrameRecorder(env, observation)
+    with agent.evaluation():
+        while not recorder.done:
+            q_values = np.empty(0)
+            if isinstance(agent, QLearningAgent):
+                known = known_q_values(agent, recorder.observation)
+                q_values = known if known is not None else np.zeros(NUM_ACTIONS)
+            recorder.step(agent.act(recorder.observation), q_values)
+    frames = recorder.frames
+    assert recorder.outcome is not None
+    return RecordedPlay(
+        outcome=recorder.outcome,
+        total_reward=recorder.total_reward,
+        steps=frames[-1].step,
+        picked_item=frames[-1].has_item,
+        frames=frames,
+    )
