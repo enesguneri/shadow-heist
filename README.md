@@ -25,6 +25,7 @@ pip install -e ".[dev]"
 ```bash
 pytest
 ruff check .
+node --test "web/tests/*.test.js"
 ```
 
 ## Proje Durumu
@@ -36,7 +37,9 @@ ruff check .
 | 2 | Reaktif gardiyan | ✅ |
 | 3a | Q-Learning ajanı ve eğitim | ✅ |
 | 3b | Öğrenmeyi izleme altyapısı | ✅ |
-| 4a | Sunucu ve işlevsel web arayüzü | ⏳ |
+| 4a-1 | Sunucu temeli + Episode viewer | ✅ |
+| 4a-2 | Trained agent + Human modları | ⏳ |
+| 4a-3 | Live training | ⏳ |
 | 4b | Görsel cila | ⏳ |
 | 5 | Deneyler, rapor ve sunum | ⏳ |
 
@@ -47,3 +50,13 @@ python -m shadow_heist.cli.train --level level_01 --episodes 20000 --seed 0
 python -m shadow_heist.cli.evaluate --model models/level_01_seed0/q_final.npz --level level_01
 python -m shadow_heist.cli.replay --run models/level_01_seed0 --first escaped
 ```
+
+## Web Arayüzü
+
+```bash
+python -m shadow_heist.cli.serve --open
+```
+
+Tarayıcıda `http://127.0.0.1:8000` açılır (yalnızca bu bilgisayardan erişilebilir). *Episode viewer* sekmesinde
+`models/` altındaki bitmiş eğitimlerin herhangi bir bölümü kontrol noktasından yeniden üretilip 3D sahnede oynatılır.
+İnternet gerekmez: Three.js 0.187.0 (MIT) ve IBM Plex yazı tipleri (OFL) `web/vendor/` altında, lisanslarıyla birlikte.

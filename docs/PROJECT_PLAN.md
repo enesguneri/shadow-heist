@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 4a tasarım görüşmesi tamamlandı, plan onay bekliyor
+> **Durum:** 🚧 Geliştirme — Sprint 4a-1 tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -379,7 +379,8 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 > Ekranlar: `docs/sprints/sprint-4a-wireframes.html`; palet ve yazı tipi: `docs/sprints/sprint-4a-palettes.html`.
 > Arayüz dili İngilizce; palet A · Night Museum; yazı tipi IBM Plex Sans + Mono.
 
-#### 🔎 Sprint 4a-1 — Temel + Episode viewer
+#### 🔎 Sprint 4a-1 — Temel + Episode viewer ✅ (02.12.2026)
+> Ayrıntılar ve ölçümler: `docs/sprints/sprint-4a-1.md`.
 - **Hedef:** Sunucu iskeleti ve tüm modların paylaşacağı sayfa, sahne ve HUD; bunların üzerinde bölüm izleme modunun tamamı.
 - **Python:**
   - `server/app.py`: FastAPI uygulaması; `web/` statik dosyalarını sunar; yalnızca `127.0.0.1`.

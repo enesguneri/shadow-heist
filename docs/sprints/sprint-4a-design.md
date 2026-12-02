@@ -181,7 +181,7 @@ bağımlılığı gerekmiyor). Three.js son sürüm 0.187.0 (30.10.2026). Node 2
 |---|---|
 | 8.1 | **İletişim:** REST (istek–cevap: eğitim listesi, bölüm özetleri, bölüm N, ısı haritası, eğitilmiş ajan bölümü, insan hamlesi) + **yalnızca canlı eğitim için tek WebSocket** (sunucu itmeli akış). Mesaj şemaları `protocol.py`'de Pydantic modelleri. |
 | 8.2 | **Canlı eğitim:** arka plan iş parçacığı + olay kuyruğu; eğitim tarayıcıyı beklemez (Watch modu hariç). GIL nedeniyle eğitim hızındaki düşüş ölçülüp raporlanacak. |
-| 8.3 | **Three.js 0.187.0:** yalnızca `three.module.min.js` + MIT lisansı, `web/vendor/three/`. |
+| 8.3 | **Three.js 0.187.0:** yalnızca `three.module.min.js` + MIT lisansı, `web/vendor/three/`. *Düzeltme (02.12.2026, 4a-1): 0.187.0 paketinde küçültülmüş (min) dosya yok ve `three.module.js` ortak kodu `three.core.js`'ten içe aktarıyor; resmi `three.module.js` + `three.core.js` (toplam ~2.1 MB) konuldu.* |
 | 8.4 | **Yazı tipleri:** IBM Plex Sans (400/500/600/700) + Plex Mono (400/600), `.woff2` + OFL lisansı, `web/vendor/fonts/`. |
 | 8.5 | **Tarayıcı:** derleme adımı ve framework yok; düz ES modülleri. |
 | 8.6 | **Testler:** Python pytest + `TestClient`; çizim yapmayan JS mantığı ayrı modüllerde, `node --test` ile (paket kurmadan); ekran elle, kontrol listesiyle doğrulanır ve sprint günlüğüne yazılır. |
