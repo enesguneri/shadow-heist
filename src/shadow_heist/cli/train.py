@@ -33,7 +33,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--eval-episodes", type=int, default=1000)
     parser.add_argument("--report-every", type=int, default=1000)
-    parser.add_argument("--checkpoint-every", type=int, default=1000)
+    parser.add_argument("--checkpoint-every", type=int, default=250)
     parser.add_argument("--no-guard", action="store_true", help="Gardiyansız eğit")
     args = parser.parse_args()
 

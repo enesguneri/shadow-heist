@@ -77,7 +77,7 @@ def load_checkpoint(path: Path) -> Checkpoint:
 class CheckpointStore:
     """Her `every` bölümde bir kontrol noktası tutar; dizin verilirse diske de yazar."""
 
-    def __init__(self, every: int = 1000, directory: Path | None = None) -> None:
+    def __init__(self, every: int = 250, directory: Path | None = None) -> None:
         if every <= 0:
             raise ValueError(f"every pozitif olmalı, verilen: {every}")
         self.every = every
