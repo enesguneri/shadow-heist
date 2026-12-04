@@ -39,7 +39,7 @@ node --test "web/tests/*.test.js"
 | 3b | Öğrenmeyi izleme altyapısı | ✅ |
 | 4a-1 | Sunucu temeli + Episode viewer | ✅ |
 | 4a-2 | Trained agent + Human modları | ✅ |
-| 4a-3 | Live training | ⏳ |
+| 4a-3 | Live training | ✅ |
 | 4b | Görsel cila | ⏳ |
 | 5 | Deneyler, rapor ve sunum | ⏳ |
 
@@ -57,7 +57,8 @@ python -m shadow_heist.cli.replay --run models/level_01_seed0 --first escaped
 python -m shadow_heist.cli.serve --open
 ```
 
-Tarayıcıda `http://127.0.0.1:8000` açılır (yalnızca bu bilgisayardan erişilebilir). *Episode viewer* sekmesinde
+Tarayıcıda `http://127.0.0.1:8000` açılır (yalnızca bu bilgisayardan erişilebilir). *Live training* sekmesinde eğitim
+tarayıcıdan başlatılıp öğrenirken izlenir (Watch / Sample / Full speed); sonuç `train` komutuyla aynı klasöre yazılır. *Episode viewer* sekmesinde
 `models/` altındaki bitmiş eğitimlerin herhangi bir bölümü kontrol noktasından yeniden üretilip 3D sahnede oynatılır.
 *Trained agent* sekmesinde Q-learning, Shortest path ve Random ajanları aynı seed ile karşılaştırılır; *Human* sekmesinde
 hırsız klavyeyle (oklar / WASD, Space = bekle) oynanır ve istenirse eğitilmiş ajanın tavsiyesi görülür.

@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 4a-2 tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 4a-3 tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -420,7 +420,8 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
   bir seed seçilip günlüğe yazılmış; testler yeşil.
 - **Doğrulama:** pytest, ruff, `node --test`; tarayıcıda klavyeyle tam bir bölüm oynanır, kayma ve sonuç penceresi gözlenir.
 
-#### 🔴 Sprint 4a-3 — Live training
+#### 🔴 Sprint 4a-3 — Live training ✅ (04.12.2026)
+> Ayrıntılar, GIL ölçümü ve sapmalar: `docs/sprints/sprint-4a-3.md`.
 - **Hedef:** Eğitimi tarayıcıdan başlatıp öğrenirken izlemek.
 - **Python:** `server/live_training.py`: arka plan iş parçacığı, olay kuyruğu, üç hız modu (Watch / Sample K = 100, 1000 /
   Full speed), Pause / Resume / Stop, Watch modunda adım adım; `train` ile aynı klasör düzenine kayıt (kontrol noktaları dahil),
