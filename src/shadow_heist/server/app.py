@@ -14,18 +14,40 @@ Uç noktalar (Sprint 4a-2):
     POST /api/human                            yeni insan oyunu → başlangıç karesi
     POST /api/human/{id}/step                  insanın hamlesi → yeni kare (+ istenirse tavsiye)
 
+Uç noktalar (Sprint 4a-3, canlı eğitim):
+    GET  /api/levels                           haritalar (başlatma formu ve önizleme)
+    GET  /api/training/target                  eğitim hangi klasöre yazılacak, orada eğitim var mı
+    GET  /api/training                         canlı eğitimin durumu (yoksa null)
+    POST /api/training                         eğitimi başlat (klasör varsa overwrite onayı gerekir)
+    POST /api/training/pause | resume | stop   kontroller (karar 2.3)
+    PUT  /api/training/speed                   hız modu (karar 2.1)
+    POST /api/training/advance                 Watch modu: tarayıcı bölümü oynatmayı bitirdi
+    GET  /api/training/sample                  en yeni örnek bölümün kareleri
+    WS   /ws/training                          ilerleme, grafik, ısı haritası (sunucu iter)
+
 Yeniden simülasyon birkaç saniye sürebilen, CPU'yu kullanan bir iştir. Bu yüzden uç noktalar
 `async def` değil düz `def` olarak tanımlandı: FastAPI onları ayrı bir iş parçacığında çalıştırır ve
 sunucu bu sırada başka istekleri (ör. bölüm listesi) cevaplamaya devam eder.
 """
 
+import asyncio
 import zipfile
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
 from shadow_heist.env.actions import Action
+from shadow_heist.server.live_training import (
+    LiveManager,
+    LiveTraining,
+    NoTraining,
+    RunExists,
+    TrainingBusy,
+    UnknownLevel,
+    WrongState,
+    level_views,
+)
 from shadow_heist.server.protocol import (
     AgentMaps,
     EpisodeView,
@@ -34,10 +56,19 @@ from shadow_heist.server.protocol import (
     HumanNewRequest,
     HumanStepRequest,
     HumanView,
+    LevelView,
+    LiveMapsMessage,
+    LiveProgressMessage,
+    LiveRequest,
+    LiveSample,
+    LiveSnapshotMessage,
+    LiveStatus,
+    LiveTarget,
     PlayRequest,
     PlayView,
     RunDetail,
     RunSummary,
+    SpeedRequest,
 )
 from shadow_heist.server.runs import (
     ACTION_NAMES,
@@ -50,16 +81,26 @@ from shadow_heist.server.runs import (
     history_view,
 )
 from shadow_heist.server.sessions import GameNotFound, GameOver, HumanGame, HumanGames, play
+from shadow_heist.training.checkpoints import DEFAULT_EVERY
 from shadow_heist.training.run_files import MODELS_DIR
 
 WEB_DIR = MODELS_DIR.parent / "web"
 
 
-def create_app(models_dir: Path = MODELS_DIR, web_dir: Path | None = WEB_DIR) -> FastAPI:
+LIVE_POLL_SECONDS = 0.25  # WebSocket'in durumu okuyup gönderme aralığı
+
+
+def create_app(
+    models_dir: Path = MODELS_DIR,
+    web_dir: Path | None = WEB_DIR,
+    checkpoint_every: int = DEFAULT_EVERY,
+    eval_episodes: int = 1000,
+) -> FastAPI:
     """Testler kendi geçici `models` klasörünü verebilsin diye uygulama bir fabrika ile kurulur."""
     app = FastAPI(title="Shadow Heist", docs_url="/api/docs", redoc_url=None)
     repo = RunRepository(models_dir)
     games = HumanGames()
+    live = LiveManager(models_dir, checkpoint_every, eval_episodes)
 
     def not_found(error: LookupError) -> HTTPException:
         messages = {
@@ -186,6 +227,143 @@ def create_app(models_dir: Path = MODELS_DIR, web_dir: Path | None = WEB_DIR) ->
                 status_code=409, detail="This game is over. Start a new one to keep playing."
             ) from error
         return human_view(game, request.advice)
+
+    # ------------------------------------------------------------------ canlı eğitim (4a-3)
+    def conflict(message: str) -> HTTPException:
+        return HTTPException(status_code=409, detail=message)
+
+    def level_not_found(error: UnknownLevel) -> HTTPException:
+        return HTTPException(status_code=404, detail=f"Level '{error}' was not found in maps/.")
+
+    def current_training() -> LiveTraining:
+        try:
+            return live.require()
+        except NoTraining as error:
+            raise HTTPException(status_code=404, detail="No training has been started.") from error
+
+    @app.get("/api/levels")
+    def levels() -> list[LevelView]:
+        return level_views()
+
+    @app.get("/api/training/target")
+    def training_target(level: str, seed: int, guard_enabled: bool = True) -> LiveTarget:
+        try:
+            return live.target(level, seed, guard_enabled)
+        except UnknownLevel as error:
+            raise level_not_found(error) from error
+
+    @app.get("/api/training")
+    def training_status() -> LiveStatus | None:
+        return live.current.status() if live.current is not None else None
+
+    @app.post("/api/training")
+    def training_start(request: LiveRequest) -> LiveStatus:
+        try:
+            return live.start(request).status()
+        except UnknownLevel as error:
+            raise level_not_found(error) from error
+        except TrainingBusy as error:
+            raise conflict(
+                f"Training '{error}' is still running. Stop it or wait until it finishes."
+            ) from error
+        except RunExists as error:
+            raise conflict(
+                f"models/{error}/ already exists. Confirm the overwrite or choose another seed."
+            ) from error
+
+    def control(action) -> LiveStatus:
+        training = current_training()
+        try:
+            action(training)
+        except WrongState as error:
+            raise conflict(str(error)) from error
+        return training.status()
+
+    @app.post("/api/training/pause")
+    def training_pause() -> LiveStatus:
+        return control(lambda t: t.pause())
+
+    @app.post("/api/training/resume")
+    def training_resume() -> LiveStatus:
+        return control(lambda t: t.resume())
+
+    @app.post("/api/training/stop")
+    def training_stop() -> LiveStatus:
+        return control(lambda t: t.stop())
+
+    @app.put("/api/training/speed")
+    def training_speed(request: SpeedRequest) -> LiveStatus:
+        return control(lambda t: t.set_speed(request.speed, request.sample_every))
+
+    @app.post("/api/training/advance")
+    def training_advance(episode: int) -> LiveStatus:
+        return control(lambda t: t.advance(episode))
+
+    @app.get("/api/training/sample")
+    def training_sample() -> LiveSample:
+        sample = current_training().sample()
+        if sample is None:
+            raise HTTPException(status_code=404, detail="No episode has been recorded yet.")
+        return sample
+
+    @app.websocket("/ws/training")
+    async def training_socket(socket: WebSocket) -> None:
+        """Karar 8.1: yalnızca canlı eğitim için tek WebSocket; sunucu durumu iter.
+
+        Eğitim iş parçacığının güncellediği durum düzenli aralıklarla okunur ve yalnızca değişen
+        kısım gönderilir: yeni grafik noktaları, yeni ısı haritası. Böylece eğitim, tarayıcının
+        mesajları okumasını hiç beklemez.
+        """
+        await socket.accept()
+
+        async def send_snapshot(training: LiveTraining | None) -> int:
+            points = training.points_since(0) if training else []
+            status = training.status() if training else None
+            snapshot = LiveSnapshotMessage(status=status, points=points)
+            await socket.send_text(snapshot.model_dump_json())
+            return len(points)
+
+        # Tarayıcı mesaj göndermez; tek beklenen "bağlantı kapandı" bildirimidir. Bunu ayrı bir
+        # görevle dinlemek, sekme kapanınca döngünün bir sonraki gönderimi beklemeden bitmesini
+        # sağlar.
+        receive = asyncio.ensure_future(socket.receive())
+
+        async def send_maps(training: LiveTraining | None, sent_version: int) -> int:
+            """Isı haritası değiştiyse gönderir; gönderilen sürümü döndürür."""
+            if training is None:
+                return sent_version
+            version, episode, maps = training.maps()
+            if maps is not None and version != sent_version:
+                message = LiveMapsMessage(version=version, episode=episode, maps=maps)
+                await socket.send_text(message.model_dump_json())
+            return version
+
+        try:
+            training = live.current
+            sent_points = await send_snapshot(training)
+            sent_maps = await send_maps(training, 0)
+            while True:
+                done, _ = await asyncio.wait({receive}, timeout=LIVE_POLL_SECONDS)
+                if receive in done:
+                    if receive.result()["type"] == "websocket.disconnect":
+                        return
+                    receive = asyncio.ensure_future(socket.receive())  # Başka mesajlar yok sayılır
+                if live.current is not training:
+                    # Bu sırada yeni bir eğitim başlatıldı: baştan anlık durum.
+                    training = live.current
+                    sent_points = await send_snapshot(training)
+                    sent_maps = await send_maps(training, 0)
+                elif training is not None:
+                    # Harita ilerlemeden önce: "finished" geldiğinde son harita da gelmiş olur.
+                    sent_maps = await send_maps(training, sent_maps)
+                    points = training.points_since(sent_points)
+                    progress = LiveProgressMessage(status=training.status(), points=points)
+                    await socket.send_text(progress.model_dump_json())
+                    sent_points += len(points)
+        except (WebSocketDisconnect, RuntimeError, OSError):
+            return  # Bağlantı koptu; eğitim etkilenmez
+        finally:
+            receive.cancel()
 
     if web_dir is not None and web_dir.is_dir():
         # API yollarından SONRA bağlanır; yoksa "/" her isteği yakalardı.

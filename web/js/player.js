@@ -49,6 +49,7 @@ export class Player {
     this.frames = [];
     this.markers.replaceChildren();
     this.count.textContent = "– / –";
+    this.scrubber.value = "0"; // Boş oynatıcıda düğme eski bölümün konumunda kalmasın
     this.setEnabled(false);
   }
 

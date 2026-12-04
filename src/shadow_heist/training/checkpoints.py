@@ -74,10 +74,13 @@ def load_checkpoint(path: Path) -> Checkpoint:
         return Checkpoint(int(data["episode"]), q_table, visits, agent_state, env_state)
 
 
+DEFAULT_EVERY = 250  # Bölüm açma süresi ile disk alanı arasındaki denge (bkz. sprint-4a-1.md)
+
+
 class CheckpointStore:
     """Her `every` bölümde bir kontrol noktası tutar; dizin verilirse diske de yazar."""
 
-    def __init__(self, every: int = 250, directory: Path | None = None) -> None:
+    def __init__(self, every: int = DEFAULT_EVERY, directory: Path | None = None) -> None:
         if every <= 0:
             raise ValueError(f"every pozitif olmalı, verilen: {every}")
         self.every = every

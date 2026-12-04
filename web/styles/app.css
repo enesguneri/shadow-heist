@@ -155,3 +155,19 @@ body.no-player .player { display: none; }
 kbd { font: 12px var(--font-mono); background: var(--chip); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 1px 6px; color: var(--text); }
 .advice-line { margin: 6px 0 0; font-size: 12px; }
 .sec h4 .seg { text-transform: none; letter-spacing: 0; }
+
+/* ---------------------------------------------------------------- Sprint 4a-3: Live training */
+.field { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; margin-bottom: 7px; }
+.field .input { width: 140px; }
+.warn { color: var(--vision); }
+.row.spread { justify-content: space-between; }
+.eps { flex: 1; height: 4px; background: var(--chip); border-radius: 2px; overflow: hidden; display: block; }
+.eps i { display: block; height: 100%; background: var(--explore); }
+.chart.live { height: 64px; cursor: default; }
+table.eval td, table.eval th { padding: 4px 6px; }
+/* Değerlendirme tablosunda ilk sütun ajan adı (bölüm listesinde ikinci sütun sonuçtu) */
+table.eval th:nth-child(1), table.eval td:nth-child(1) { text-align: left; }
+table.eval th:nth-child(2), table.eval td:nth-child(2) { text-align: right; }
+table.eval tbody tr { cursor: default; }
+.btn.danger { background: var(--alarm); border-color: var(--alarm); color: #fff; font-weight: 600; }
+.sec code { font: 12px var(--font-mono); background: var(--bg); padding: 2px 6px; border-radius: 3px; word-break: break-all; }

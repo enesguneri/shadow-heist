@@ -74,6 +74,7 @@ class Run:
             episodes=self.info.train.episodes,
             checkpoint_every=self.info.checkpoint_every,
             complete=self.complete,
+            stopped_at=self.info.stopped_at,
         )
 
 
@@ -206,7 +207,7 @@ class RunRepository:
         Isı haritası, bölüm başlamadan hemen önceki Q-tablosundan hesaplanır (karar 3.6).
         """
         run = self.require_complete(run_id)
-        if not 0 <= episode < run.info.train.episodes:
+        if not 0 <= episode < run.info.episodes_done:
             raise EpisodeNotFound(episode)
         store = CheckpointStore(run.info.checkpoint_every, run.files.checkpoint_dir)
         captured: list[AgentMaps] = []

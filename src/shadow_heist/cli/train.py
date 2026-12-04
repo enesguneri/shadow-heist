@@ -16,7 +16,7 @@ from shadow_heist.agents.shortest_path_agent import ShortestPathAgent
 from shadow_heist.config import EnvConfig, TrainConfig
 from shadow_heist.env.grid_map import load_level
 from shadow_heist.env.stealth_env import Outcome
-from shadow_heist.training.checkpoints import CheckpointStore
+from shadow_heist.training.checkpoints import DEFAULT_EVERY, CheckpointStore
 from shadow_heist.training.episode_log import save_history
 from shadow_heist.training.evaluator import EVAL_SEED, evaluate
 from shadow_heist.training.run_files import RunFiles, RunInfo
@@ -33,7 +33,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--eval-episodes", type=int, default=1000)
     parser.add_argument("--report-every", type=int, default=1000)
-    parser.add_argument("--checkpoint-every", type=int, default=250)
+    parser.add_argument("--checkpoint-every", type=int, default=DEFAULT_EVERY)
     parser.add_argument("--no-guard", action="store_true", help="Gardiyansız eğit")
     args = parser.parse_args()
 

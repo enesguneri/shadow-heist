@@ -4,6 +4,7 @@ import { ApiError, api } from "./api.js";
 import { el, fmt } from "./hud/hud.js";
 import { phaseFor } from "./logic/episode.js";
 import { HumanMode } from "./modes/human.js";
+import { LiveTraining } from "./modes/live.js";
 import { TrainedAgent } from "./modes/trained.js";
 import { EpisodeViewer } from "./modes/viewer.js";
 import { Player } from "./player.js";
@@ -14,10 +15,6 @@ const store = {
   // Tarayıcıda yalnızca kolaylık için (son sekme, son eğitim); yoksa varsayılanlar kullanılır.
   get(key) { try { return localStorage.getItem(`shadow-heist:${key}`); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(`shadow-heist:${key}`, value); } catch { /* yok say */ } },
-};
-
-const PLACEHOLDERS = {
-  live: ["Live training", "Starting and watching a training run from the browser arrives in Sprint 4a-3. Until then, train from a terminal:", "python -m shadow_heist.cli.train --level level_02 --episodes 50000"],
 };
 
 // ------------------------------------------------------------------ ortak parçalar
@@ -42,6 +39,58 @@ const app = {
     $("#modal-hint").textContent = hint;
     $("#modal").hidden = false;
     $("#modal-ok").focus();
+  },
+
+  /** Geri alınamaz işlemlerden önce onay (ekran 8c). Kullanıcının cevabıyla çözülen bir Promise döner. */
+  confirm(title, body, hint, okLabel) {
+    $("#confirm-title").textContent = title;
+    $("#confirm-body").textContent = body;
+    $("#confirm-hint").textContent = hint;
+    $("#confirm-ok").textContent = okLabel;
+    $("#confirm-modal").hidden = false;
+    $("#confirm-cancel").focus(); // Varsayılan güvenli seçenek: Enter yanlışlıkla silmesin
+    return new Promise((resolve) => {
+      const finish = (answer) => {
+        $("#confirm-modal").hidden = true;
+        $("#confirm-ok").onclick = $("#confirm-cancel").onclick = null;
+        document.removeEventListener("keydown", onKey);
+        resolve(answer);
+      };
+      const onKey = (e) => e.key === "Escape" && finish(false);
+      $("#confirm-ok").onclick = () => finish(true);
+      $("#confirm-cancel").onclick = () => finish(false);
+      document.addEventListener("keydown", onKey);
+    });
+  },
+
+  /** Bir eğitimi seçip istenen sekmede açar (Live training'in "Open in Episode viewer" düğmesi). */
+  async openRun(runId, mode, episode = null) {
+    pendingEpisode = episode;
+    modes[currentMode]?.close?.();
+    currentMode = mode;
+    store.set("mode", mode);
+    syncTabs();
+    await loadRuns(runId);
+  },
+
+  /** Episode viewer açılırken belirli bir bölüm istendiyse onu bir kez verir. */
+  takePendingEpisode() {
+    const episode = pendingEpisode;
+    pendingEpisode = null;
+    return episode;
+  },
+
+  /**
+   * Eğitim listesini yeniler (canlı eğitim başlayınca / bitince). `changedId` eğitimi yeniden
+   * yazıldıysa ve şu an seçiliyse, eski verisi atılıp yeniden açılır.
+   */
+  async reloadRuns(changedId = null) {
+    if (changedId) {
+      app.cache.delete(`maps:${changedId}`);
+      app.cache.delete(`eval:${changedId}`);
+    }
+    const currentId = current?.detail.run.id ?? null;
+    await loadRuns(currentId, { reopen: currentId === null || currentId === changedId });
   },
 
   // Son Q-tablosunun ısı haritası ve değerlendirme sonucu: Trained agent ve Human ortak kullanır,
@@ -100,10 +149,16 @@ app.scene = new Scene($("#stage"), {
   },
 });
 app.player = new Player($("#player"), (k) => modes[currentMode]?.showFrame?.(k));
-const modes = { viewer: new EpisodeViewer(app), trained: new TrainedAgent(app), human: new HumanMode(app) };
+const modes = {
+  live: new LiveTraining(app),
+  viewer: new EpisodeViewer(app),
+  trained: new TrainedAgent(app),
+  human: new HumanMode(app),
+};
 let currentMode = store.get("mode") ?? "viewer";
 let runs = [];
 let current = null; // { detail, history }
+let pendingEpisode = null;
 
 $("#modal-ok").addEventListener("click", () => ($("#modal").hidden = true));
 document.querySelectorAll("#heat-seg button").forEach((b) => b.addEventListener("click", () => {
@@ -126,8 +181,8 @@ syncSegs();
 // oynatma çubuğu olan modlarda Space oynat/duraklat, ← → bir kare.
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea") || document.querySelector(".modal:not([hidden])")) return;
-  if (!current || !modes[currentMode]) return;
-  if (currentMode === "human") return modes.human.onKey(e);
+  if (!modes[currentMode]) return;
+  if (currentMode === "human") return current && modes.human.onKey(e);
   if (e.key === " ") { e.preventDefault(); app.player.toggle(); }
   if (e.key === "ArrowLeft") app.player.step(-1);
   if (e.key === "ArrowRight") app.player.step(1);
@@ -140,8 +195,12 @@ function selectMode(mode) {
   modes[currentMode]?.close?.();
   currentMode = mode;
   store.set("mode", mode);
-  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === mode));
+  syncTabs();
   showMode();
+}
+
+function syncTabs() {
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === currentMode));
 }
 
 function showMode() {
@@ -151,14 +210,12 @@ function showMode() {
   app.player.onEnd = null;
   app.setMaps(null);
   document.body.classList.toggle("no-player", currentMode === "human"); // Karar 6.3
+  const failed = (error) => app.showError("Could not open this mode", error.message);
+  // Live training bitmiş bir eğitime ihtiyaç duymaz: ilk eğitim de buradan başlatılır.
+  if (currentMode === "live") return modes.live.open().catch(failed);
   if (!current) return showEmpty();
-  if (modes[currentMode]) {
-    return modes[currentMode].open(current.detail, current.history)
-      .catch((error) => app.showError("Could not open this mode", error.message));
-  }
-  app.scene.setMap(current.detail.map);
-  const [title, text, command] = PLACEHOLDERS[currentMode];
-  app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, title), el("p", {}, text), command ? el("code", {}, command) : null));
+  app.scene.setMap(current.detail.map); // Live training sahneye kendi haritasını koymuş olabilir
+  return modes[currentMode].open(current.detail, current.history).catch(failed);
 }
 
 function showEmpty() {
@@ -168,7 +225,7 @@ function showEmpty() {
   app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, "Episodes"), el("p", {}, "Nothing to list yet.")));
   app.overlay(el("div", { class: "box" },
     el("b", {}, "No trained runs found"),
-    el("p", { class: "muted" }, "This mode needs a finished training run in models/. Train one from a terminal:"),
+    el("p", { class: "muted" }, "This mode needs a finished training run in models/. Start one in the Live training tab, or from a terminal:"),
     el("code", {}, "python -m shadow_heist.cli.train --level level_02 --episodes 50000"),
     el("p", { class: "muted" }, "Then reload this page.")));
 }
@@ -177,20 +234,26 @@ function showEmpty() {
 const select = $("#run-select");
 select.addEventListener("change", () => selectRun(select.value));
 
-async function loadRuns() {
+function runLabel(r) {
+  const state = !r.complete ? " (incomplete)" : r.stopped_at !== null ? ` (stopped at ${fmt.int(r.stopped_at)})` : "";
+  return `${r.level} · seed${r.seed}${r.guard_enabled ? "" : " · no guard"}${state}`;
+}
+
+/** `reopen: false`: seçim değişmediyse açık sekme yeniden kurulmaz (yalnızca liste yenilenir). */
+async function loadRuns(preferredId = null, { reopen = true } = {}) {
   runs = await api.runs();
-  select.replaceChildren(...runs.map((r) => el("option", { value: r.id, disabled: !r.complete },
-    `${r.level} · seed${r.seed}${r.guard_enabled ? "" : " · no guard"}${r.complete ? "" : " (incomplete)"}`)));
+  select.replaceChildren(...runs.map((r) => el("option", { value: r.id, disabled: !r.complete }, runLabel(r))));
   const complete = runs.filter((r) => r.complete);
-  const preferred = [store.get("run"), "level_02_seed0"].find((id) => complete.some((r) => r.id === id));
+  const preferred = [preferredId, store.get("run"), "level_02_seed0"].find((id) => complete.some((r) => r.id === id));
   const choice = preferred ?? complete[0]?.id;
+  select.disabled = !choice;
   if (!choice) {
-    select.disabled = true;
     select.append(el("option", { selected: true }, "none"));
     current = null;
     return showMode();
   }
   select.value = choice;
+  if (!reopen && current?.detail.run.id === choice) return;
   await selectRun(choice);
 }
 
@@ -233,6 +296,6 @@ async function checkConnection() {
 setInterval(checkConnection, 2000);
 
 // ------------------------------------------------------------------ başlangıç
-document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === currentMode));
+syncTabs();
 await checkConnection();
 loadRuns().catch((error) => app.showError("Could not load training runs", error.message));

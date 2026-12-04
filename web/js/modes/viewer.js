@@ -32,7 +32,10 @@ export class EpisodeViewer {
     this.history = history;
     this.filtered = filterEpisodes(history, this.filter);
     this.renderPanel();
-    if (this.episode === null || this.episode >= history.outcome.length) {
+    const pending = this.app.takePendingEpisode();
+    if (pending !== null && pending < history.outcome.length) {
+      await this.load(pending); // Live training'in grafiğinden tıklanan bölüm
+    } else if (this.episode === null || this.episode >= history.outcome.length) {
       const jumps = quickJumps(history);
       await this.load(jumps.firstEscape ?? jumps.last);
     } else {

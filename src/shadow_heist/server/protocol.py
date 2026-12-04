@@ -23,6 +23,7 @@ class RunSummary(BaseModel):
     episodes: int
     checkpoint_every: int
     complete: bool  # q_final.npz ve history.csv var mı (yarım kalmış eğitimde False)
+    stopped_at: int | None = None  # Canlı eğitim erken durdurulduysa tamamlanan bölüm sayısı
 
 
 class MapView(BaseModel):
@@ -178,3 +179,120 @@ class HumanView(BaseModel):
     done: bool
     outcome: str | None
     advice: AdviceView | None  # İstenmediyse ya da bölüm bittiyse None
+
+
+# ------------------------------------------------ Sprint 4a-3: Live training
+Speed = Literal["watch", "sample", "full"]  # Karar 2.1: Watch every episode / Sample / Full speed
+SampleEvery = Literal[100, 1000]
+LiveState = Literal["running", "paused", "evaluating", "finished", "stopped", "failed"]
+
+
+class LevelView(BaseModel):
+    """Başlatma formundaki harita seçeneği (ve sahnedeki önizlemesi)."""
+
+    map: MapView
+    default_episodes: int  # Formda önerilen bölüm sayısı (Sprint 3a'daki eğitimlerle aynı)
+
+
+class LiveRequest(BaseModel):
+    """Karar 2.2: yalnızca harita, gardiyan, bölüm sayısı ve seed; α, γ, ε varsayılan."""
+
+    level: str
+    guard_enabled: bool = True
+    episodes: Annotated[int, Field(ge=1, le=200_000)]
+    seed: Seed
+    speed: Speed = "sample"
+    sample_every: SampleEvery = 1000
+    overwrite: bool = False  # Klasör varsa üzerine yazma onayı (karar 2.4, ekran 8c)
+
+
+class LiveTarget(BaseModel):
+    """Başlatmadan önce: eğitim hangi klasöre yazılacak, orada zaten bir eğitim var mı?"""
+
+    run_id: str
+    exists: bool
+    episodes: int | None  # Var olan eğitimin bölüm sayısı
+    stopped_at: int | None
+
+
+class SpeedRequest(BaseModel):
+    speed: Speed
+    sample_every: SampleEvery = 1000
+
+
+class LiveWindow(BaseModel):
+    """Son bölümlerin (en fazla 200) özeti (karar 2.5)."""
+
+    size: int
+    escaped: float
+    detected: float  # Alarm + yakalanma
+    timeout: float
+    mean_return: float
+
+
+class LivePoint(BaseModel):
+    """Grafiğin bir noktası: `episode` bölüm bittiğinde son 200 bölümün durumu."""
+
+    episode: int
+    escaped: float
+    detected: float
+    timeout: float
+    mean_return: float
+
+
+class LiveStatus(BaseModel):
+    state: LiveState
+    run_id: str
+    level: str
+    guard_enabled: bool
+    seed: int
+    episodes: int  # Hedef bölüm sayısı
+    done: int  # Tamamlanan bölüm sayısı
+    alarm_threshold: int  # Şüphe metresinin üst sınırı (örnek bölümün gardiyan paneli için)
+    epsilon: float
+    speed: Speed
+    sample_every: int
+    episodes_per_second: float
+    elapsed: float  # Saniye (duraklatılan süre sayılmaz)
+    window: LiveWindow
+    latest_sample: int | None  # Kaydedilmiş en yeni örnek bölüm (Watch / Sample)
+    waiting_for_viewer: bool  # Watch modunda eğitim, bölümün oynatılmasının bitmesini bekliyor
+    maps_version: int
+    evaluating_agent: str | None
+    evaluation: list[EvaluationRow] | None
+    error: str | None
+
+
+class LiveSample(BaseModel):
+    """Örnek olarak kaydedilen bir eğitim bölümü (öğrenme dahil, gerçek eğitimin bir parçası)."""
+
+    episode: int
+    outcome: str
+    total_reward: float
+    steps: int
+    epsilon: float
+    actions: list[str]
+    frames: list[FrameView]
+
+
+class LiveSnapshotMessage(BaseModel):
+    """WebSocket'e bağlanınca ilk mesaj: durum + o ana kadarki tüm grafik noktaları."""
+
+    type: Literal["snapshot"] = "snapshot"
+    status: LiveStatus | None  # Hiç eğitim başlatılmadıysa None
+    points: list[LivePoint]
+
+
+class LiveProgressMessage(BaseModel):
+    type: Literal["progress"] = "progress"
+    status: LiveStatus
+    points: list[LivePoint]  # Yalnızca bir önceki mesajdan sonra eklenenler
+
+
+class LiveMapsMessage(BaseModel):
+    """Isı haritası en fazla saniyede bir gönderilir (karar 2 varsayımı)."""
+
+    type: Literal["maps"] = "maps"
+    version: int
+    episode: int  # Haritanın hesaplandığı andaki tamamlanmış bölüm sayısı
+    maps: AgentMaps

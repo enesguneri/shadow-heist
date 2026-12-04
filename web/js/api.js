@@ -39,8 +39,23 @@ export const api = {
   play: (run, agent, seed, signal) => postJson("/api/play", { run, agent, seed }, signal),
   humanNew: (run, seed) => postJson("/api/human", { run, seed, advice: true }),
   humanStep: (id, action) => postJson(`/api/human/${encodeURIComponent(id)}/step`, { action, advice: true }),
+  // Sprint 4a-3
+  levels: () => getJson("/api/levels"),
+  trainingTarget: (level, seed, guardEnabled) =>
+    getJson(`/api/training/target?${new URLSearchParams({ level, seed, guard_enabled: guardEnabled })}`),
+  training: () => getJson("/api/training"),
+  startTraining: (request) => postJson("/api/training", request),
+  trainingControl: (action) => postJson(`/api/training/${action}`, {}),
+  trainingSpeed: (speed, sampleEvery) =>
+    getJson("/api/training/speed", undefined, jsonInit("PUT", { speed, sample_every: sampleEvery })),
+  trainingAdvance: (episode) => postJson(`/api/training/advance?episode=${episode}`, {}),
+  trainingSample: () => getJson("/api/training/sample"),
 };
 
+function jsonInit(method, body) {
+  return { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } };
+}
+
 function postJson(path, body, signal) {
-  return getJson(path, signal, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  return getJson(path, signal, jsonInit("POST", body));
 }

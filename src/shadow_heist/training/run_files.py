@@ -27,10 +27,23 @@ class RunInfo:
     guard_enabled: bool
     train: TrainConfig
     checkpoint_every: int
+    # Eğitim erken durdurulduysa tamamlanan bölüm sayısı (karar 2.3); bittiyse None.
+    stopped_at: int | None = None
 
     @property
     def env_config(self) -> EnvConfig:
         return EnvConfig(guard_enabled=self.guard_enabled)
+
+    @property
+    def episodes_done(self) -> int:
+        """Kaydedilmiş bölüm sayısı: durdurulmuş eğitimde yalnızca bu kadarı izlenebilir."""
+        return self.train.episodes if self.stopped_at is None else self.stopped_at
+
+
+def run_id_for(level: str, seed: int, guard_enabled: bool) -> str:
+    """Eğitim klasörünün adı: `level_02_seed0`, gardiyansızsa `level_02_noguard_seed0`."""
+    suffix = "" if guard_enabled else "_noguard"
+    return f"{level}{suffix}_seed{seed}"
 
 
 class RunFiles:
@@ -39,8 +52,7 @@ class RunFiles:
 
     @classmethod
     def for_run(cls, level: str, seed: int, guard_enabled: bool) -> "RunFiles":
-        suffix = "" if guard_enabled else "_noguard"
-        return cls(MODELS_DIR / f"{level}{suffix}_seed{seed}")
+        return cls(MODELS_DIR / run_id_for(level, seed, guard_enabled))
 
     @property
     def info_path(self) -> Path:
@@ -70,6 +82,8 @@ class RunFiles:
             "checkpoint_every": info.checkpoint_every,
             "train": asdict(info.train),
         }
+        if info.stopped_at is not None:
+            data["stopped_at"] = info.stopped_at
         self.info_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     def load_info(self) -> RunInfo:
@@ -79,6 +93,7 @@ class RunFiles:
             guard_enabled=data["guard_enabled"],
             train=TrainConfig(**data["train"]),
             checkpoint_every=data["checkpoint_every"],
+            stopped_at=data.get("stopped_at"),
         )
 
     def save_evaluation(self, reports: list[EvaluationReport], seed: int) -> None:
