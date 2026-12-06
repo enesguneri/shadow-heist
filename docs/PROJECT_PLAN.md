@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 4a-3 tamamlandı
+> **Durum:** 🚧 Geliştirme — Sprint 4b tamamlandı
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -437,8 +437,13 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
   güncelleniyor; eğitim bitince bölümleri Episode viewer'da açılabiliyor; testler yeşil.
 - **Doğrulama:** pytest, ruff, `node --test`; eğitim hızının sunucu içindeki ve terminaldeki değeri ölçülüp günlüğe yazılır (GIL etkisi).
 
-### ✨ Sprint 4b — Görsel Cila
-- Fener `SpotLight`'ı, gölgeler, tween animasyonları, renk geçişleri, keşif parlaması efekti, politika okları, ısı haritasının yumuşak geçişleri.
+### ✨ Sprint 4b — Görsel Cila ✅ (06.12.2026)
+> Kararlar (4b.1–4b.8), ölçümler ve ekran görüntüleri: `docs/sprints/sprint-4b.md`.
+- **4b-1:** karakterlerin kayarak hareketi ve gardiyanın en kısa yönden dönüşü, görüş rengi geçişi, ısı haritası renk geçişi,
+  okların dönerek/solarak değişmesi, EXPLORE parlaması (tween mantığı `js/logic/tween.js`, `node --test`). Animasyon yalnızca
+  oynatırken; atlama ve kare ileri/geri anında. Isı haritası ışıksız (lejantla birebir).
+- **4b-2:** duvar ve karakter gölgeleri, tek ve aydınlık ışık düzeyi. Planlanan fener ve Night / Bright düğmesi, projeksiyonda
+  koyu sahnenin gölge hücrelerini zeminle karıştırması nedeniyle kaldırıldı (Enes'in kararı, 06.12.2026).
 - **DoD:** Sunumda kullanılabilecek kalitede, internet bağlantısı olmadan çalışan demo.
 
 > 💡 4a/4b ayrımının nedeni: Projenin notu yapay zeka kısmından gelir. Önce **çalışan** arayüzü

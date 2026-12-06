@@ -40,7 +40,7 @@ node --test "web/tests/*.test.js"
 | 4a-1 | Sunucu temeli + Episode viewer | ✅ |
 | 4a-2 | Trained agent + Human modları | ✅ |
 | 4a-3 | Live training | ✅ |
-| 4b | Görsel cila | ⏳ |
+| 4b | Görsel cila | ✅ |
 | 5 | Deneyler, rapor ve sunum | ⏳ |
 
 ## Eğitim ve Değerlendirme
