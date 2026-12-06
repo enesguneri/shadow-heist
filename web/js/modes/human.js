@@ -7,6 +7,7 @@ import { bestActions } from "../logic/episode.js";
 import { addOutcome, evaluationRate, keyToAction, nextSeed, rateText, resultSummary, tallyTotal } from "../logic/play.js";
 
 const SLIP_TAG_MS = 1200;
+const HUMAN_STEP_MS = 200; // Bir hamlenin kayma süresi bunun %80'i (160 ms)
 
 export class HumanMode {
   constructor(app) {
@@ -119,7 +120,7 @@ export class HumanMode {
       const view = await api.humanStep(this.game.id, action);
       this.view = view;
       this.frames.push(view.frame);
-      this.render();
+      this.render({ stepMs: HUMAN_STEP_MS });
       if (view.frame.slipped) this.flashSlip();
       if (view.done) this.finish();
     } catch (error) {
@@ -131,9 +132,10 @@ export class HumanMode {
     }
   }
 
-  render() {
+  /** `motion`: bir hamlenin sonucuysa karakterler kayarak gider; yeni oyunda ve sekmeye dönüşte anında. */
+  render(motion = null) {
     const frame = this.view.frame;
-    this.app.scene.showFrame(frame, null);
+    this.app.scene.showFrame(frame, null, motion);
     this.app.refreshHeat(frame);
     this.app.decisionTag.hidden = true;
     this.statusHeading.textContent = this.view.done ? `Game over: ${this.view.outcome}` : "Your turn";

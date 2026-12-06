@@ -148,7 +148,7 @@ app.scene = new Scene($("#stage"), {
     tooltip.hidden = false;
   },
 });
-app.player = new Player($("#player"), (k) => modes[currentMode]?.showFrame?.(k));
+app.player = new Player($("#player"), (k, motion) => modes[currentMode]?.showFrame?.(k, motion));
 const modes = {
   live: new LiveTraining(app),
   viewer: new EpisodeViewer(app),

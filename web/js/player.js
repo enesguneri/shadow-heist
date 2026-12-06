@@ -68,13 +68,19 @@ export class Player {
     }
   }
 
-  seek(index, { keepPlaying = false } = {}) {
+  /** Adım aralığı (ms); sahne karakterleri bu sürenin bir kısmında kaydırır. */
+  stepMs() {
+    return 1000 / (STEPS_PER_SECOND_AT_1X * this.speed);
+  }
+
+  /** `animate`: yalnızca oynatma sırasındaki bir sonraki kareye geçişte true (karar 4b.6: atlamalar anında). */
+  seek(index, { keepPlaying = false, animate = false } = {}) {
     if (this.frames.length === 0) return;
     if (!keepPlaying) this.pause();
     this.index = Math.max(0, Math.min(this.frames.length - 1, index));
     this.scrubber.value = String(this.index);
     this.count.textContent = `${this.index} / ${this.frames.length - 1}`;
-    this.onFrame(this.index);
+    this.onFrame(this.index, animate ? { stepMs: this.stepMs() } : null);
   }
 
   step(delta) {
@@ -90,8 +96,8 @@ export class Player {
         this.pause();
         return this.onEnd?.();
       }
-      this.seek(this.index + 1, { keepPlaying: true });
-    }, 1000 / (STEPS_PER_SECOND_AT_1X * this.speed));
+      this.seek(this.index + 1, { keepPlaying: true, animate: true });
+    }, this.stepMs());
     this.playButton.textContent = "⏸";
   }
 

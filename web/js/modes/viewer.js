@@ -171,11 +171,11 @@ export class EpisodeViewer {
   }
 
   /** Oynatıcı her kare değiştiğinde çağırır. */
-  showFrame(k) {
+  showFrame(k, motion = null) {
     const d = this.data;
     const frame = d.frames[k];
     const decision = decisionAt(d.frames, k, d.actions);
-    this.app.scene.showFrame(frame, decision);
+    this.app.scene.showFrame(frame, decision, motion);
     this.app.refreshHeat(frame);
     renderDecisionTag(this.app.decisionTag, decision);
     renderQPanel(this.qEl, decision, d.actions);

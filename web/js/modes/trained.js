@@ -148,13 +148,13 @@ export class TrainedAgent {
   }
 
   /** Oynatıcı her kare değiştiğinde çağırır. */
-  showFrame(k) {
+  showFrame(k, motion = null) {
     const d = this.data;
     if (!d) return;
     const frame = d.frames[k];
     const hasQ = d.agent === "q-learning";
     const decision = hasQ ? decisionAt(d.frames, k, d.actions) : null;
-    this.app.scene.showFrame(frame, decision);
+    this.app.scene.showFrame(frame, decision, motion);
     this.app.refreshHeat(frame);
     renderDecisionTag(this.app.decisionTag, decision);
     renderGuard(this.guardEl, frame.guard, this.run.alarm_threshold);
