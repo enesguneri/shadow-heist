@@ -1,7 +1,7 @@
 # Sprint 5 — Deneyler ve Analiz
 
 > **Başlangıç:** 10.12.2026
-> **Durum:** 🚧 Sürüyor
+> **Durum:** ✅ Deneyler tamamlandı (10.12.2026)
 > **Kapsam:** Deneyler, grafikler ve README sonuçları. Rapor ve sunum bu sprintin dışında (Enes'in kararı, 08.12.2026).
 > **Rapordaki yeri:** Deney Düzeni, Sonuçlar, Tartışma, Sınırlılıklar
 
@@ -14,8 +14,8 @@
 | 5.3 | **%80'e ulaşma ölçütü:** eğitim sırasında son 500 bölümün kaçış oranının ilk kez %80'e ulaştığı bölüm. |
 | 5.4 | **Her eğitimden sonra 1.000 bölümlük, keşfi kapalı değerlendirme.** |
 | 5.5 | **Hiperparametre taraması yalnızca level_01'de.** |
-| 5.6 | **Ölçeklenme haritaları (8/12/16)** aynı kurallarla tasarlanır; 5c'nin başında ASCII halleri Enes'e gösterilir. |
-| 5.7 | **16×16'nın bölüm sayısı pilot eğitimden sonra** belirlenir; %80'e ulaşılamazsa "ulaşılamadı" yazılır. |
+| 5.6 | **Ölçeklenme haritaları (8/12/16)** aynı kurallarla tasarlanır; 5c'nin başında ASCII halleri Enes'e gösterilir. *Değişti (10.12.2026, Enes onayladı): pilot bulgusu üzerine iki koşul (gardiyansız, gardiyanlı) ve boyut başına seçilmeden kullanılan 5 rastgele harita.* |
+| 5.7 | **16×16'nın bölüm sayısı pilot eğitimden sonra** belirlenir; %80'e ulaşılamazsa "ulaşılamadı" yazılır. *Değişti (10.12.2026, Enes onayladı): tüm boyutlara aynı bölüm sayısı (gardiyansız 5.000, gardiyanlı 50.000).* |
 | 5.8 | **Özet tablolar (CSV) ve grafikler (PNG) `results/` altında depoya girer;** ham kayıtlar (`results/raw/`) girmez. |
 | 5.9 | **Demo GIF'i** sunum işine bırakıldı. |
 
@@ -95,7 +95,9 @@ Sıra: 5a (SARSA, deney altyapısı, grafikler) → 5b (hiperparametre, durum ko
   (`PROJECT_PLAN.md` §2.4) "bilgi ile genelleme" ödünleşiminin deneysel kanıtı.
 - Planda "~10 kat" denen artış ölçümde ~5 kat çıktı.
 
-## 5c — Ölçeklenme 🚧 (pilot yapıldı, tasarım kararı bekleniyor)
+## 5c — Ölçeklenme ✅ (10.12.2026)
+
+### Pilot: ilk tasarım neden değişti?
 
 **Pilot (gardiyan açık, boyut başına tek harita, tek seed; duvar ve gölge oranı %17–18, kısa yol ajanının kaçışı %19–22):**
 
@@ -126,3 +128,50 @@ Sıra: 5a (SARSA, deney altyapısı, grafikler) → 5b (hiperparametre, durum ko
 | 16×16 | 158 – 290 | 194.000 – 206.000 |
 
 Gardiyan çıkarılınca boyutun etkisi temiz ve haritadan haritaya tutarlı.
+
+### Deney
+
+- **Haritalar** (`maps/scale/`, üreteç `experiments/scale_maps.py`): her boyutta 5 rastgele harita; giriş sol üst, hazine sağ alt
+  köşede, gardiyan ortada ve çeyrek noktalar arasında devriyede, duvar ve gölge oranı %18. Zorluğuna bakılarak seçilmediler.
+- **Her harita bir eğitim** (harita numarası = seed). Gardiyansız 5.000, gardiyanlı 50.000 bölüm; diğer ayarlar varsayılan.
+
+**Gardiyansız — boyutun saf etkisi** (5 haritanın ortalaması ± sapması):
+
+| Boyut | Durum sayısı | İlk kaçış (bölüm) | İlk kaçışa kadar adım | %80'e ulaşma (son 100) | Sonuç |
+|---|---|---|---|---|---|
+| 8×8 | 58 | 5 ± 4 | 1.589 ± 1.181 | 168 ± 20 | %100 |
+| 12×12 | 162 | 55 ± 26 | 16.750 ± 7.868 | 324 ± 16 | %100 |
+| 16×16 | 318 | 272 ± 26 | 82.000 ± 7.762 | 550 ± 35 | %100 |
+
+**Gardiyanlı — gerçek oyun:**
+
+| Boyut | Olası durum | Öğrenilen durum | Başarı (keşif kapalı) | Eğitim sonu kaçış | %80'e ulaşma (son 500) |
+|---|---|---|---|---|---|
+| 8×8 | 5.507 | 3.556 (%65) | %56,4 ± 23,8 | %40,9 ± 22,7 | 5 haritanın hiçbirinde ulaşılamadı |
+| 12×12 | 20.880 | 10.540 (%50) | %86,8 ± 5,3 | %76,7 ± 3,8 | 43.450 ± 6.677 (5 haritanın 4'ünde) |
+| 16×16 | 46.000 | 18.980 (%41) | %93,6 ± 2,3 | %90,7 ± 2,8 | 30.210 ± 2.911 |
+
+### Yorum: iki zıt etki
+
+1. **Boyutluluğun laneti (gardiyansız):** durum sayısı 8×8'den 16×16'ya 5,5 kat artarken, hedefi rastgele keşifle **ilk kez**
+   bulmak için gereken adım ~52 kat artıyor. Seyrek ödülün bedeli boyuttan çok daha hızlı büyüyor. Bir kez bulunduktan sonra
+   öğrenmek daha ucuz: %80'e ulaşma yalnızca ~3,3 kat uzuyor.
+2. **Saklanma alanı (gardiyanlı):** tek gardiyanın görüşü (4 hücre) sabit olduğu için harita büyüdükçe saklanacak yer artıyor;
+   oyun kolaylaşıyor ve bu etki ilkini bastırıyor. 8×8'de haritadan haritaya fark da çok büyük (%25–80).
+
+Yine de Q-tablosu hızla şişiyor: gardiyanlı oyunda olası durum 5.500'den 46.000'e çıkıyor ve aynı eğitimle bunun giderek
+daha küçük bir bölümü (%65 → %41) öğrenilebiliyor. Daha büyük haritalar ya da ikinci bir gardiyan için tablo yerine fonksiyon
+yaklaşımı (ör. DQN) gerekmesinin gerekçesi budur; DQN bu projede denenmedi.
+
+**Sınırlılıklar:** tek gardiyan ve sabit görüş menzili; boyut başına 5 harita, harita başına tek seed. Gardiyanlı
+%80 ölçütü eğitim bütçesine bağlıdır (5b) ve yalnızca bu bütçede karşılaştırılabilir.
+
+## Yeniden üretme
+
+```
+python -m shadow_heist.cli.experiments run all     # eksik eğitimleri koşar, özetler, çizer
+python -m shadow_heist.cli.experiments plot all    # yalnızca grafikler
+```
+
+Toplam 95 eğitim. Bu bilgisayarda (10 paralel süreç, pilde) sıfırdan kabaca 50 dakika; biten eğitimler `results/raw/` altında
+saklanır ve yeniden koşulmaz (denendi: `run all` 0 eğitim koştu, 13 saniye).

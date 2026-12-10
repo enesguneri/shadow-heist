@@ -4,7 +4,7 @@
 > **Ders:** Introduction to Artificial Intelligence
 > **Geliştirici:** Enes Arda Güneri
 > **Proje klasörü / Python paketi:** `shadow-heist/` · `shadow_heist`
-> **Durum:** 🚧 Geliştirme — Sprint 4b tamamlandı
+> **Durum:** 🚧 Deneyler tamamlandı (Sprint 5) — kalan: rapor ve sunum
 > **Tarih:** 18.10.2026 (son güncelleme: 19.10.2026)
 
 ---
@@ -449,7 +449,12 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 > 💡 4a/4b ayrımının nedeni: Projenin notu yapay zeka kısmından gelir. Önce **çalışan** arayüzü
 > garantileyip, görsel cilayı ayrı ve zamana göre esnetilebilir bir sprint olarak tutuyoruz.
 
-### 📊 Sprint 5 — Deneyler, Analiz ve Dokümantasyon
+### 🎨 Sprint 4c — Oyun Görünümü ✅ (10.12.2026)
+> Kararlar (4c.1–4c.4) ve doğrulama: `docs/sprints/sprint-4c.md`.
+- Plana sonradan eklendi (Enes'in isteği): kodla çizilmiş karakterler, müze, yürüyüş ve bölüm sonu efektleri. Kurallar değişmedi.
+
+### 📊 Sprint 5 — Deneyler, Analiz ve Dokümantasyon 🚧
+> Deneyler, grafikler ve README sonuçları ✅ (10.12.2026): `docs/sprints/sprint-5.md`. Kalan: rapor, sunum, demo GIF.
 - Hiperparametre taraması (α, γ, ε-decay), çoklu seed ortalaması ± std.
 - **Ölçeklenme deneyi (boyutluluğun laneti):** `scale_08` / `scale_12` / `scale_16` haritalarında aynı
   ayarlarla, birden çok seed ile eğitim. Ölçülenler:

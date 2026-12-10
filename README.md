@@ -28,6 +28,30 @@ ruff check .
 node --test "web/tests/*.test.js"
 ```
 
+## Sonuçlar
+
+Keşif kapalıyken kaçış oranı (1.000 bölüm; öğrenen ajanlarda 5 seed'in ortalaması ± standart sapması):
+
+| Ajan | level_01 (8×8) | level_02 (12×12) |
+|---|---|---|
+| **Q-learning** | **%94,8 ± 0,9** | **%96,7 ± 1,6** |
+| SARSA | %92,1 ± 3,1 | %96,4 ± 1,6 |
+| En kısa yol (gardiyanı yok sayar) | %19,9 | %21,0 |
+| Rastgele | %0,1 | %0,0 |
+
+![Öğrenme eğrileri](results/algorithms/learning_curves.png)
+
+- Q-learning ile SARSA arasında belirgin bir fark görülmedi.
+- **Durum kodlaması:** gardiyanın tam konumunu tutmak küçük haritada, kovalanmış göreli konum büyük haritada daha iyi.
+- **Harita boyutu:** gardiyansız oyunda harita büyüdükçe ilk kaçış için gereken deneyim hızla artıyor. Gardiyanlı oyunda ise
+  büyük harita saklanacak yer bıraktığı için daha kolay.
+
+Deneylerin tamamı, grafikler ve yorumlar: [docs/sprints/sprint-5.md](docs/sprints/sprint-5.md). Yeniden üretmek için:
+
+```bash
+python -m shadow_heist.cli.experiments run all
+```
+
 ## Proje Durumu
 
 | Sprint | İçerik | Durum |
@@ -41,7 +65,9 @@ node --test "web/tests/*.test.js"
 | 4a-2 | Trained agent + Human modları | ✅ |
 | 4a-3 | Live training | ✅ |
 | 4b | Görsel cila | ✅ |
-| 5 | Deneyler, rapor ve sunum | ⏳ |
+| 4c | Oyun görünümü (karakterler, müze) | ✅ |
+| 5 | Deneyler ve grafikler | ✅ |
+| – | Rapor ve sunum | ⏳ |
 
 ## Eğitim ve Değerlendirme
 
