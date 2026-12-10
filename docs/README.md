@@ -35,6 +35,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | 4a-2 | [Trained Agent ve Human Modları](sprints/sprint-4a-2.md) | ✅ |
 | 4a-3 | [Live Training](sprints/sprint-4a-3.md) | ✅ |
 | 4b | [Görsel Cila](sprints/sprint-4b.md) | ✅ |
+| 5 | [Deneyler ve Analiz](sprints/sprint-5.md) | 🚧 |
 
 ## Rapora Eşleme (taslak)
 
