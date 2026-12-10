@@ -61,6 +61,10 @@ test("tween reaches its target after the duration and reports done", () => {
   assert.deepEqual(tween.value(200), [1, 2]); // yarı yol (eğri simetrik)
   assert.deepEqual(tween.value(300), [2, 4]);
   assert.deepEqual(tween.value(5000), [2, 4]);
+  assert.equal(tween.progress(50), 0);
+  assert.equal(tween.progress(150), 0.25);
+  assert.equal(tween.progress(5000), 1);
+  assert.equal(new Tween([1]).progress(0), 1); // hareket yok
   assert.equal(tween.done(250), false);
   assert.equal(tween.done(300), true);
 });

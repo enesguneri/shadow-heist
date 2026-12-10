@@ -388,7 +388,7 @@ export class LiveTraining {
     if (!d) return;
     const frame = d.frames[k];
     const decision = decisionAt(d.frames, k, d.actions);
-    this.app.scene.showFrame(frame, decision, motion);
+    this.app.scene.showFrame(frame, decision, motion, k === d.frames.length - 1 ? d.outcome : null);
     this.app.refreshHeat(frame);
     renderDecisionTag(this.app.decisionTag, decision);
     this.renderSamplePanel(d, k, decision);

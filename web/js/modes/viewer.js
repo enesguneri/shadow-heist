@@ -175,7 +175,7 @@ export class EpisodeViewer {
     const d = this.data;
     const frame = d.frames[k];
     const decision = decisionAt(d.frames, k, d.actions);
-    this.app.scene.showFrame(frame, decision, motion);
+    this.app.scene.showFrame(frame, decision, motion, k === d.frames.length - 1 ? d.outcome : null);
     this.app.refreshHeat(frame);
     renderDecisionTag(this.app.decisionTag, decision);
     renderQPanel(this.qEl, decision, d.actions);

@@ -154,7 +154,7 @@ export class TrainedAgent {
     const frame = d.frames[k];
     const hasQ = d.agent === "q-learning";
     const decision = hasQ ? decisionAt(d.frames, k, d.actions) : null;
-    this.app.scene.showFrame(frame, decision, motion);
+    this.app.scene.showFrame(frame, decision, motion, k === d.frames.length - 1 ? d.outcome : null);
     this.app.refreshHeat(frame);
     renderDecisionTag(this.app.decisionTag, decision);
     renderGuard(this.guardEl, frame.guard, this.run.alarm_threshold);

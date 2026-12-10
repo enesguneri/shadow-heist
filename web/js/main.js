@@ -23,7 +23,10 @@ const app = {
   side: $("#side"),
   decisionTag: $("#decision-tag"),
   maps: null,
-  heatMode: "auto",
+  // Isı haritası ayarı her sekmede ayrı hatırlanır. Öğrenmeyi gösteren sekmelerde açık, oyunu izlemeye
+  // yönelik sekmelerde kapalı başlar (zemini boyayıp müzeyi örttüğü için).
+  heatModes: { live: "auto", viewer: "auto", trained: "off", human: "off" },
+  get heatMode() { return app.heatModes[currentMode]; },
   arrows: false,
   frame: null,
 
@@ -162,7 +165,7 @@ let pendingEpisode = null;
 
 $("#modal-ok").addEventListener("click", () => ($("#modal").hidden = true));
 document.querySelectorAll("#heat-seg button").forEach((b) => b.addEventListener("click", () => {
-  app.heatMode = b.dataset.heat;
+  app.heatModes[currentMode] = b.dataset.heat;
   syncSegs();
   app.refreshHeat(app.frame);
 }));
@@ -205,6 +208,7 @@ function syncTabs() {
 
 function showMode() {
   app.overlay(null);
+  syncSegs();
   app.decisionTag.hidden = true;
   app.player.clear();
   app.player.onEnd = null;

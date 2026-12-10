@@ -68,6 +68,11 @@ export class Tween {
     return this.from.map((a, i) => lerp(a, this.to[i], t));
   }
 
+  /** Hareketin ne kadarı tamamlandı (0–1). Hareket yoksa 1. */
+  progress(now) {
+    return this.duration > 0 ? clamp01((now - this.start) / this.duration) : 1;
+  }
+
   done(now) {
     return this.duration <= 0 || now - this.start >= this.duration;
   }

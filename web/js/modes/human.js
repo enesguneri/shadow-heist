@@ -135,7 +135,7 @@ export class HumanMode {
   /** `motion`: bir hamlenin sonucuysa karakterler kayarak gider; yeni oyunda ve sekmeye dönüşte anında. */
   render(motion = null) {
     const frame = this.view.frame;
-    this.app.scene.showFrame(frame, null, motion);
+    this.app.scene.showFrame(frame, null, motion, this.view.done ? this.view.outcome : null);
     this.app.refreshHeat(frame);
     this.app.decisionTag.hidden = true;
     this.statusHeading.textContent = this.view.done ? `Game over: ${this.view.outcome}` : "Your turn";

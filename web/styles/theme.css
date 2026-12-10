@@ -40,13 +40,29 @@
   --heat-pos: #4FA3A5;
 
   /* 3D sahne */
-  --scene-floor: #1F2630;
-  --scene-wall: #3B4452;
-  --scene-shadow: #0D1015;
-  --scene-thief: #7FB7A4;
-  --scene-guard: #D9DEE5;
-  --scene-treasure: #D4AF37;
-  --scene-exit: #2F6B4F;
+  --scene-sky: #C4D6FF;
+  --scene-ground: #3A3550;
+  --scene-sun: #E4ECFF;
+  --scene-floor: #5C6B85;
+  --scene-floor-alt: #4E5C75;
+  --scene-wall: #33415F;
+  --scene-wall-back: #2B3856;
+  --scene-cap: #5A6D94;
+  --scene-skirt: #1E2840;
+  --scene-trim: #D8AE4A;
+  --scene-base: #1A2133;
+  --scene-carpet: #1C1A36; /* gölge hücresi */
+  --scene-carpet-edge: #5A4E8C;
+  --scene-soil: #2A2320;
+  --scene-leaf: #2F7352;
+  --scene-leaf-dark: #3F8F63;
+  --scene-stone: #8A96AD;
+  --scene-vase: #C9605A;
+  --scene-door: #6B4630;
+  --scene-door-panel: #7E5439;
+  --scene-exit: #36C275;
+  --scene-exit-dark: #23714B;
+  --scene-treasure: #FFD24A;
 
   --font-ui: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
