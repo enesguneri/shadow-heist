@@ -36,6 +36,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from shadow_heist.env.actions import Action
 from shadow_heist.server.live_training import (
@@ -88,6 +90,20 @@ WEB_DIR = MODELS_DIR.parent / "web"
 
 
 LIVE_POLL_SECONDS = 0.25  # WebSocket'in durumu okuyup gönderme aralığı
+
+
+class WebFiles(StaticFiles):
+    """`web/` dosyaları, tarayıcının her seferinde "değişti mi?" diye sormasıyla.
+
+    Bu başlık olmadan tarayıcı, dosyanın ne kadar süre geçerli olduğunu kendisi tahmin eder ve
+    güncellenen arayüz yerine saatlerce eskisini gösterebilir. "no-cache" saklamayı yasaklamaz:
+    dosya değişmediyse sunucu 304 döner ve saklanan kopya kullanılır.
+    """
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app(
@@ -367,5 +383,5 @@ def create_app(
 
     if web_dir is not None and web_dir.is_dir():
         # API yollarından SONRA bağlanır; yoksa "/" her isteği yakalardı.
-        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
+        app.mount("/", WebFiles(directory=web_dir, html=True), name="web")
     return app

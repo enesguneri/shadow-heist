@@ -173,3 +173,19 @@ def test_cell_counts():
     visits, states = cell_counts(agent, LEVEL, has_item=False)
     assert visits[1, 2] == 10 and states[1, 2] == 2
     assert visits[1, 3] == 0 and states[1, 3] == 0
+
+
+# ------------------------------------------------------------------ web dosyaları
+def test_web_files_are_always_revalidated(tmp_path):
+    """Tarayıcı eski arayüzü göstermemeli: her dosyada no-cache, değişmeyen dosyada 304."""
+    (tmp_path / "index.html").write_text("<p>v1</p>", encoding="utf-8")
+    (tmp_path / "main.js").write_text("export {};", encoding="utf-8")
+    client = TestClient(create_app(models_dir=tmp_path, web_dir=tmp_path))
+    for url in ("/", "/main.js"):
+        first = client.get(url)
+        assert first.status_code == 200 and first.headers["cache-control"] == "no-cache"
+        again = client.get(url, headers={"If-None-Match": first.headers["etag"]})
+        assert again.status_code == 304 and again.headers["cache-control"] == "no-cache"
+    (tmp_path / "main.js").write_text("export const version = 2;", encoding="utf-8")
+    changed = client.get("/main.js", headers={"If-None-Match": first.headers["etag"]})
+    assert changed.status_code == 200 and "version = 2" in changed.text
