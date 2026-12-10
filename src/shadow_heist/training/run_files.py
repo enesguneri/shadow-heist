@@ -19,6 +19,8 @@ from shadow_heist.env.grid_map import MAPS_DIR
 from shadow_heist.training.evaluator import EvaluationReport
 
 MODELS_DIR = MAPS_DIR.parent / "models"
+DQN_WEIGHTS = "dqn.npz"  # Her haritada oynayan DQN ajanı (Sprint 6); bir eğitime ait değildir.
+DQN_INFO = "dqn.json"
 
 
 @dataclass(frozen=True)

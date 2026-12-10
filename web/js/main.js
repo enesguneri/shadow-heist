@@ -109,6 +109,13 @@ const app = {
       throw error;
     }));
   },
+  dqnInfo() {
+    // DQN eğitilmemişse (404) null: ajan seçilince panel nasıl eğitileceğini söyler.
+    return app.cached("dqn", () => api.dqn().catch((error) => {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }));
+  },
   cached(key, load) {
     if (!app.cache.has(key)) {
       const promise = load();

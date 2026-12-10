@@ -107,7 +107,7 @@ class EpisodeView(BaseModel):
 
 
 # ------------------------------------------------ Sprint 4a-2: Trained agent + Human
-AgentName = Literal["q-learning", "shortest-path", "random"]
+AgentName = Literal["q-learning", "dqn", "shortest-path", "random"]
 ActionName = Literal["UP", "DOWN", "LEFT", "RIGHT", "WAIT"]
 Seed = Annotated[int, Field(ge=0, le=2**31 - 1)]  # JavaScript sayılarına sığsın diye 31 bit
 
@@ -130,10 +130,26 @@ class EvaluationView(BaseModel):
     reports: list[EvaluationRow]
 
 
+class MuseumRef(BaseModel):
+    """Rastgele bir müze (Sprint 6b): aynı boyut ve numara her zaman aynı haritadır."""
+
+    size: Literal[8, 12, 16]
+    number: Seed
+
+
+class DqnInfo(BaseModel):
+    """Kayıtlı DQN'in, eğitimde görmediği haritalardaki başarısı."""
+
+    unseen_success: float
+    maps: int
+    episodes: int
+
+
 class PlayRequest(BaseModel):
     run: str
     agent: AgentName
     seed: Seed
+    museum: MuseumRef | None = None  # Verilirse eğitimin haritası yerine bu müzede oynanır
 
 
 class PlayView(BaseModel):
@@ -147,7 +163,9 @@ class PlayView(BaseModel):
     steps: int
     picked_item: bool
     actions: list[str]
-    frames: list[FrameView]  # Q-learning dışındaki ajanlarda q_values boştur
+    frames: list[FrameView]  # Q-learning ve DQN dışındaki ajanlarda q_values boştur
+    museum: MuseumRef | None = None
+    map: MapView | None = None  # Yalnızca müzede oynandıysa (eğitimin haritası zaten bilinir)
 
 
 class AdviceView(BaseModel):

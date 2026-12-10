@@ -13,14 +13,18 @@ import threading
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
 from shadow_heist.agents.base_agent import Agent
+from shadow_heist.agents.dqn_agent import DQNAgent
 from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.agents.random_agent import RandomAgent
 from shadow_heist.agents.shortest_path_agent import ShortestPathAgent
 from shadow_heist.env.actions import NUM_ACTIONS, Action
+from shadow_heist.env.grid_map import GridMap
+from shadow_heist.env.map_knowledge import MapKnowledge
 from shadow_heist.env.stealth_env import Observation, StealthEnv
 from shadow_heist.server.protocol import AdviceView
 from shadow_heist.server.runs import ACTION_NAMES, Run
@@ -39,26 +43,45 @@ class GameNotFound(LookupError):
     """Böyle bir insan oyunu yok (hiç açılmadı ya da sınır aşılınca silindi)."""
 
 
+class DqnMissing(LookupError):
+    """Kayıtlı bir DQN yok (genelleme deneyi henüz koşulmadı)."""
+
+
 class GameOver(RuntimeError):
     """Bitmiş bir oyunda hamle yapılmak istendi."""
 
 
 # ------------------------------------------------------------------ ajan oynatma
-def make_agent(name: str, run: Run, seed: int) -> Agent:
-    """Ajan seçicideki adı (karar 4.2) gerçek ajana çevirir; üreteçler `seed` ile kurulur."""
+def make_agent(name: str, run: Run, seed: int, grid: GridMap, dqn_path: Path) -> Agent:
+    """Ajan seçicideki adı (karar 4.2) gerçek ajana çevirir; üreteçler `seed` ile kurulur.
+
+    `grid`: oynanacak harita. Q-learning başka bir haritada da kendi eğitiminin tablosunu kullanır;
+    oradaki durumları tanımadığı için iyi oynaması beklenmez (Sprint 6'nın gösterdiği şey).
+    """
     if name == "q-learning":
         return QLearningAgent.load(run.files.model_path, seed=seed)
     if name == "shortest-path":
-        return ShortestPathAgent(run.grid)
+        return ShortestPathAgent(grid)
+    if name == "dqn":
+        if not dqn_path.exists():
+            raise DqnMissing(name)
+        agent = DQNAgent.load(dqn_path)
+        agent.enter(MapKnowledge(grid))
+        return agent
     if name == "random":
         return RandomAgent(seed=seed)
     raise ValueError(f"Bilinmeyen ajan: {name}")
 
 
-def play(run: Run, agent_name: str, seed: int) -> RecordedPlay:
-    """Seçilen ajanı `seed` tohumlu bir bölümde keşif kapalıyken oynatır (karar 4.1, 4.3)."""
-    env = StealthEnv(run.grid, run.info.env_config)
-    return record_play(env, make_agent(agent_name, run, seed), seed)
+def play(
+    run: Run, agent_name: str, seed: int, dqn_path: Path, grid: GridMap | None = None
+) -> RecordedPlay:
+    """Seçilen ajanı `seed` tohumlu bir bölümde keşif kapalıyken oynatır (karar 4.1, 4.3).
+
+    `grid` verilirse eğitimin haritası yerine o haritada, standart kurallarla oynanır.
+    """
+    env = StealthEnv(run.grid, run.info.env_config) if grid is None else StealthEnv(grid)
+    return record_play(env, make_agent(agent_name, run, seed, env.grid_map, dqn_path), seed)
 
 
 def advice(agent: QLearningAgent, observation: Observation) -> AdviceView:

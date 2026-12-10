@@ -88,7 +88,7 @@ def summarize(experiment: Experiment, seeds: tuple[int, ...], raw_dir: Path, out
         curves += [name | point for point in _curve(results)]
     out_dir.mkdir(parents=True, exist_ok=True)
     for filename, rows in (("runs", runs), ("summary", summary), ("curves", curves)):
-        _write_csv(out_dir / f"{filename}.csv", rows)
+        write_csv(out_dir / f"{filename}.csv", rows)
 
 
 def _curve(results: list[RunResult]) -> list[dict]:
@@ -108,7 +108,7 @@ def _curve(results: list[RunResult]) -> list[dict]:
     ]
 
 
-def _write_csv(path: Path, rows: list[dict]) -> None:
+def write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
         path.unlink(missing_ok=True)
         return

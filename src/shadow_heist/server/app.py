@@ -11,6 +11,7 @@ Uç noktalar (Sprint 4a-1):
 Uç noktalar (Sprint 4a-2):
     GET  /api/runs/{run}/evaluation            eğitim sonundaki değerlendirme (evaluation.json)
     POST /api/play                             ajan + seed → keşifsiz bir bölümün kareleri
+    GET  /api/dqn                              kayıtlı DQN'in başarısı (Sprint 6b)
     POST /api/human                            yeni insan oyunu → başlangıç karesi
     POST /api/human/{id}/step                  insanın hamlesi → yeni kare (+ istenirse tavsiye)
 
@@ -52,6 +53,7 @@ from shadow_heist.server.live_training import (
 )
 from shadow_heist.server.protocol import (
     AgentMaps,
+    DqnInfo,
     EpisodeView,
     EvaluationView,
     HistoryView,
@@ -81,10 +83,19 @@ from shadow_heist.server.runs import (
     RunRepository,
     frame_view,
     history_view,
+    map_view,
 )
-from shadow_heist.server.sessions import GameNotFound, GameOver, HumanGame, HumanGames, play
+from shadow_heist.server.sessions import (
+    DqnMissing,
+    GameNotFound,
+    GameOver,
+    HumanGame,
+    HumanGames,
+    play,
+)
 from shadow_heist.training.checkpoints import DEFAULT_EVERY
-from shadow_heist.training.run_files import MODELS_DIR
+from shadow_heist.training.generalization import museum
+from shadow_heist.training.run_files import DQN_INFO, DQN_WEIGHTS, MODELS_DIR
 
 WEB_DIR = MODELS_DIR.parent / "web"
 
@@ -126,6 +137,10 @@ def create_app(
             EvaluationMissing: (
                 f"No evaluation is saved for '{error}'. Create it with: "
                 f"python -m shadow_heist.cli.evaluate --run {error}"
+            ),
+            DqnMissing: (
+                "The DQN agent has not been trained yet. Train it with: "
+                "python -m shadow_heist.cli.experiments run generalization"
             ),
             GameNotFound: "This game no longer exists on the server. Start a new one.",
         }
@@ -199,7 +214,11 @@ def create_app(
             run = repo.require_complete(request.run)
         except (RunNotFound, RunIncomplete) as error:
             raise not_found(error) from error
-        result = play(run, request.agent, request.seed)
+        museum_map = museum(request.museum.size, request.museum.number) if request.museum else None
+        try:
+            result = play(run, request.agent, request.seed, models_dir / DQN_WEIGHTS, museum_map)
+        except DqnMissing as error:
+            raise not_found(error) from error
         return PlayView(
             run=run.id,
             agent=request.agent,
@@ -210,7 +229,17 @@ def create_app(
             picked_item=result.picked_item,
             actions=ACTION_NAMES,
             frames=[frame_view(f) for f in result.frames],
+            museum=request.museum,
+            map=map_view(museum_map) if museum_map else None,
         )
+
+    @app.get("/api/dqn")
+    def dqn_info() -> DqnInfo:
+        """Kayıtlı DQN'in görmediği haritalardaki başarısı (yoksa 404)."""
+        path = models_dir / DQN_INFO
+        if not path.exists() or not (models_dir / DQN_WEIGHTS).exists():
+            raise not_found(DqnMissing("dqn"))
+        return DqnInfo.model_validate_json(path.read_text(encoding="utf-8"))
 
     def human_view(game: HumanGame, with_advice: bool) -> HumanView:
         outcome = game.recorder.outcome

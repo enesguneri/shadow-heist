@@ -227,6 +227,67 @@ def experience_by_size(experiment: Experiment, out_dir: Path) -> Path:
     return _save(fig, out_dir / "experience_by_size.png")
 
 
+METHODS = {
+    "dqn": ("DQN", PAIR[0]),
+    "table": ("Q-table,\nmany maps", PAIR[1]),
+    "memorizer": ("Q-table,\none map", "#7A8594"),
+    "shortest-path": ("Shortest\npath", "#7A8594"),
+    "random": ("Random", "#7A8594"),
+}
+
+
+def generalization_figure(out_dir: Path) -> Path:
+    """Görülmemiş haritalarda kaçış: solda eğitim boyunca, sağda eğitim sonunda."""
+    curves, runs, summary = (
+        read_csv(out_dir / f"{name}.csv") for name in ("curves", "runs", "summary")
+    )
+    with plt.rc_context(STYLE):
+        fig, (left, right) = plt.subplots(
+            1, 2, figsize=(9.4, 3.4), sharey=True, width_ratios=(1.25, 1)
+        )
+        for method in ("dqn", "table"):
+            name, color = METHODS[method]
+            rows = [r for r in curves if r["method"] == method]
+            seeds = sorted({r["seed"] for r in rows})
+            series = [[r for r in rows if r["seed"] == s] for s in seeds]
+            count = min(len(s) for s in series)
+            steps = np.array([float(r["step"]) for r in series[0][:count]])
+            rates = np.array([[float(r["unseen"]) for r in s[:count]] for s in series])
+            mean, std = rates.mean(axis=0), rates.std(axis=0, ddof=1 if len(series) > 1 else 0)
+            low, high = np.clip(mean - std, 0, 1), np.clip(mean + std, 0, 1)
+            left.fill_between(steps, low, high, color=color, alpha=0.15, linewidth=0)
+            left.plot(steps, mean, color=color, label=name.replace("\n", " "))
+        left.set(title="During training", xlabel="Environment steps", xlim=(0, None), ylim=(0, 1))
+        left.set_ylabel("Escape rate on 20 unseen maps")
+        left.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e6:g}M" if v else "0"))
+        left.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+        left.legend(loc="upper left", fontsize=8)
+
+        names = []
+        for i, (method, (name, color)) in enumerate(METHODS.items()):
+            values = [float(r["unseen"]) for r in runs if r["method"] == method]
+            if not values:
+                values = [float(r["unseen_mean"]) for r in summary if r["method"] == method]
+            spread = np.linspace(-0.14, 0.14, len(values)) if len(values) > 1 else np.zeros(1)
+            right.plot(
+                i + spread,
+                values,
+                "o",
+                color=color,
+                markersize=6,
+                markeredgecolor="white",
+                markeredgewidth=0.8,
+            )
+            mean = float(np.mean(values))
+            right.plot([i - 0.28, i + 0.28], [mean, mean], color=INK, linewidth=1.5)
+            names.append(f"{name}\n{mean:.0%}")
+        right.set_xticks(range(len(names)), names, fontsize=8)
+        right.set(title="After training", xlim=(-0.5, len(names) - 0.5))
+        right.grid(axis="x", visible=False)
+        fig.tight_layout()
+        return _save(fig, out_dir / "unseen_maps.png")
+
+
 def policy_figure(spec: RunSpec, raw_dir: Path, out_dir: Path) -> Path:
     """Öğrenilmiş değerler ve en iyi eylemler: hazineden önce ve sonra."""
     grid = load_level(spec.level)

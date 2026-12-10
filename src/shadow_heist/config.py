@@ -103,3 +103,32 @@ class TrainConfig:
             raise ValueError("0 < epsilon_end <= epsilon_start <= 1 olmalı")
         if not 0.0 < self.epsilon_decay_fraction <= 1.0:
             raise ValueError("epsilon_decay_fraction (0, 1] aralığında olmalı")
+
+
+@dataclass(frozen=True)
+class DQNConfig:
+    """DQN eğitiminin hiperparametreleri. Süre bölümle değil, ortam adımıyla ölçülür."""
+
+    steps: int = 1_000_000
+    hidden: tuple[int, ...] = (128, 128)  # Gizli katmanların nöron sayıları.
+    gamma: float = 0.98
+    learning_rate: float = 5e-4
+    final_learning_rate: float = 5e-5  # Eğitim boyunca doğrusal olarak buna iner.
+    epsilon_start: float = 1.0
+    epsilon_end: float = 0.05
+    epsilon_decay_fraction: float = 0.4  # ε, adımların bu oranı boyunca doğrusal azalır.
+    buffer_size: int = 100_000  # Tekrar belleği: en son bu kadar deneyim saklanır.
+    batch_size: int = 64
+    warmup: int = 2_000  # Öğrenme, bellekte bu kadar deneyim birikince başlar.
+    train_every: int = 3  # Her bu kadar adımda bir güncelleme.
+    target_every: int = 1_000  # Hedef ağ, bu kadar güncellemede bir yenilenir.
+    reward_scale: float = 50.0  # Ödüller buna bölünür: ağın çıktıları küçük kalsın.
+    seed: int = 0
+
+    def __post_init__(self) -> None:
+        if min(self.steps, self.batch_size, self.train_every, self.target_every) <= 0:
+            raise ValueError("steps, batch_size, train_every ve target_every pozitif olmalı")
+        if not self.batch_size <= self.warmup <= self.buffer_size:
+            raise ValueError("batch_size <= warmup <= buffer_size olmalı")
+        if not 0.0 < self.epsilon_decay_fraction <= 1.0:
+            raise ValueError("epsilon_decay_fraction (0, 1] aralığında olmalı")

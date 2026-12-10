@@ -1,13 +1,15 @@
 """Sprint 4a-2: Trained agent (ajan oynatma), Human (insan oyunu), tavsiye ve değerlendirme."""
 
+import json
 import typing
 
 import pytest
 from fastapi.testclient import TestClient
 
+from shadow_heist.agents.dqn_agent import DQNAgent
 from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.agents.shortest_path_agent import ShortestPathAgent
-from shadow_heist.config import EnvConfig
+from shadow_heist.config import DQNConfig, EnvConfig
 from shadow_heist.env.actions import Action
 from shadow_heist.env.state_encoder import encode
 from shadow_heist.env.stealth_env import StealthEnv
@@ -16,7 +18,9 @@ from shadow_heist.server.protocol import ActionName, AgentName
 from shadow_heist.server.runs import RunRepository
 from shadow_heist.server.sessions import GameNotFound, HumanGames, advice
 from shadow_heist.training.evaluator import evaluate
+from shadow_heist.training.generalization import museum
 from shadow_heist.training.rollout import run_episode
+from shadow_heist.training.run_files import DQN_INFO, DQN_WEIGHTS
 from test_server import LEVEL, RUN_ID, write_run
 
 AGENTS = list(typing.get_args(AgentName))
@@ -27,6 +31,9 @@ def models(tmp_path_factory):
     models_dir = tmp_path_factory.mktemp("models")
     files, _ = write_run(models_dir)
     write_run(models_dir, "level_01_seed9", complete=False)
+    DQNAgent(DQNConfig(hidden=(16,), seed=1)).save(models_dir / DQN_WEIGHTS)  # eğitilmemiş ağ yeter
+    info = {"unseen_success": 0.7, "maps": 20, "episodes": 1000}
+    (models_dir / DQN_INFO).write_text(json.dumps(info), encoding="utf-8")
     return models_dir, files
 
 
@@ -35,8 +42,9 @@ def client(models):
     return TestClient(create_app(models_dir=models[0], web_dir=None))
 
 
-def play(client, agent, seed):
-    response = client.post("/api/play", json={"run": RUN_ID, "agent": agent, "seed": seed})
+def play(client, agent, seed, museum=None):
+    request = {"run": RUN_ID, "agent": agent, "seed": seed, "museum": museum}
+    response = client.post("/api/play", json=request)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -53,7 +61,7 @@ def step(client, game_id, action, advice=False):
 
 def test_schema_names_match_the_python_enums():
     assert list(typing.get_args(ActionName)) == [a.name for a in Action]
-    assert AGENTS == ["q-learning", "shortest-path", "random"]
+    assert AGENTS == ["q-learning", "dqn", "shortest-path", "random"]
 
 
 # ------------------------------------------------------------------ ajan oynatma (4.1–4.3)
@@ -65,14 +73,59 @@ def test_same_seed_gives_identical_frames(client, agent):
 def test_same_seed_gives_the_same_start_for_every_agent(client):
     """Karar 4.3: aynı seed = aynı başlangıç (sonrası ajanlara göre ayrışabilir)."""
     starts = [play(client, agent, 11)["frames"][0] for agent in AGENTS]
-    assert starts[0] == starts[1] == starts[2]
+    assert all(start == starts[0] for start in starts)
 
 
-def test_only_q_learning_frames_carry_q_values(client):
-    q = play(client, "q-learning", 3)
-    assert all(len(f["q_values"]) == 5 and not f["explored"] for f in q["frames"][1:])
+def test_only_learning_agents_frames_carry_q_values(client):
+    for agent in ("q-learning", "dqn"):
+        frames = play(client, agent, 3)["frames"][1:]
+        assert all(len(f["q_values"]) == 5 and not f["explored"] for f in frames)
     for agent in ("shortest-path", "random"):
         assert all(f["q_values"] == [] for f in play(client, agent, 3)["frames"])
+
+
+# ------------------------------------------------------------------ rastgele müze (Sprint 6b)
+@pytest.mark.parametrize("agent", AGENTS)
+def test_random_museum_is_playable_and_repeatable(client, agent):
+    reference = {"size": 8, "number": 123_456}
+    data = play(client, agent, 5, reference)
+    assert data == play(client, agent, 5, reference)
+    grid = museum(8, 123_456)
+    assert data["museum"] == reference and data["map"]["name"] == grid.name
+    assert data["frames"][0]["thief"] == list(grid.start)
+    walkable = {tuple(p) for p in grid.walkable_positions()}
+    assert all(tuple(f["thief"]) in walkable for f in data["frames"])
+    other = play(client, agent, 5, {"size": 8, "number": 123_457})
+    assert other["map"]["rows"] != data["map"]["rows"]
+
+
+def test_own_map_play_carries_no_museum(client):
+    data = play(client, "q-learning", 5)
+    assert data["museum"] is None and data["map"] is None
+
+
+@pytest.mark.parametrize("museum_ref", [{"size": 9, "number": 1}, {"size": 8, "number": -1}])
+def test_invalid_museum_is_422(client, museum_ref):
+    request = {"run": RUN_ID, "agent": "random", "seed": 1, "museum": museum_ref}
+    assert client.post("/api/play", json=request).status_code == 422
+
+
+def test_many_random_museums_are_valid():
+    for number in range(2000, 2100):
+        for size in (8, 12, 16):
+            museum(size, number)  # geçersiz harita MapFormatError fırlatır
+
+
+def test_dqn_info_and_missing_dqn(client, tmp_path):
+    assert client.get("/api/dqn").json()["unseen_success"] == 0.7
+    write_run(tmp_path)
+    empty = TestClient(create_app(models_dir=tmp_path, web_dir=None))
+    assert empty.get("/api/dqn").status_code == 404
+    response = empty.post("/api/play", json={"run": RUN_ID, "agent": "dqn", "seed": 1})
+    assert response.status_code == 404 and "generalization" in response.json()["detail"]
+    assert empty.post(
+        "/api/play", json={"run": RUN_ID, "agent": "q-learning", "seed": 1}
+    ).is_success
 
 
 def test_play_matches_a_plain_rollout(client):

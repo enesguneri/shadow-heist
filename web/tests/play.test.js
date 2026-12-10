@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  FIRST_UNSEEN_MUSEUM,
   MAX_SEED,
   addOutcome,
   evaluationRate,
   keyToAction,
   nextSeed,
   parseSeed,
+  randomMuseumNumber,
   rateText,
   resultSummary,
   tallyTotal,
@@ -67,4 +69,11 @@ test("result summary counts spotted steps and reads the last frame", () => {
   ];
   assert.deepEqual(resultSummary(frames, "escaped"), { title: "Escaped in 3 steps", totalReward: 243, treasure: true, spotted: 2 });
   assert.equal(resultSummary(frames, "caught").title, "Caught after 3 steps");
+});
+
+test("random museums are never one of the DQN's training maps (1000-1099)", () => {
+  assert.equal(randomMuseumNumber(() => 0), FIRST_UNSEEN_MUSEUM);
+  assert.ok(FIRST_UNSEEN_MUSEUM > 1099);
+  const highest = randomMuseumNumber(() => 0.999999999);
+  assert.ok(Number.isInteger(highest) && highest < 1_000_000);
 });

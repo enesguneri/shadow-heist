@@ -36,7 +36,8 @@ export const api = {
   episode: (id, n, signal) => getJson(`/api/runs/${encodeURIComponent(id)}/episodes/${n}`, signal),
   evaluation: (id) => getJson(`/api/runs/${encodeURIComponent(id)}/evaluation`),
   // Sprint 4a-2
-  play: (run, agent, seed, signal) => postJson("/api/play", { run, agent, seed }, signal),
+  play: (run, agent, seed, museum, signal) => postJson("/api/play", { run, agent, seed, museum }, signal),
+  dqn: () => getJson("/api/dqn"),
   humanNew: (run, seed) => postJson("/api/human", { run, seed, advice: true }),
   humanStep: (id, action) => postJson(`/api/human/${encodeURIComponent(id)}/step`, { action, advice: true }),
   // Sprint 4a-3

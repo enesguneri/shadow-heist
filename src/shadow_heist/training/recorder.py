@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from shadow_heist.agents.base_agent import Agent
+from shadow_heist.agents.dqn_agent import DQNAgent
 from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.config import GuardConfig, TrainConfig
 from shadow_heist.env.actions import NUM_ACTIONS, Action, Position
@@ -161,7 +162,7 @@ def known_q_values(agent: QLearningAgent, observation: Observation) -> np.ndarra
 def record_play(env: StealthEnv, agent: Agent, seed: int) -> RecordedPlay:
     """Ajanı keşif kapalıyken `seed` tohumlu bir bölümde oynatır ve her adımı kaydeder.
 
-    Q-learning ajanında karelere ajanın baktığı Q-değerleri de yazılır; diğer ajanlarda boş kalır.
+    Q-learning ve DQN'de karelere ajanın baktığı Q-değerleri de yazılır; diğerlerinde boş kalır.
     """
     observation, _ = env.reset(seed=seed)
     recorder = FrameRecorder(env, observation)
@@ -171,6 +172,9 @@ def record_play(env: StealthEnv, agent: Agent, seed: int) -> RecordedPlay:
             if isinstance(agent, QLearningAgent):
                 known = known_q_values(agent, recorder.observation)
                 q_values = known if known is not None else np.zeros(NUM_ACTIONS)
+            elif isinstance(agent, DQNAgent):
+                # Ağ, ölçeklenmiş ödüllerle öğrenir; ekranda oyunun ödül birimiyle gösterilir.
+                q_values = agent.q_values(recorder.observation) * agent.config.reward_scale
             recorder.step(agent.act(recorder.observation), q_values)
     frames = recorder.frames
     assert recorder.outcome is not None

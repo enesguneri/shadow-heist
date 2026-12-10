@@ -1,5 +1,12 @@
 // Trained agent ve Human modlarının çizim yapmayan hesapları (kararlar 4.1–4.6).
 
+/** Rastgele müze numarası. 1000–1099 DQN'in eğitim haritalarıdır; "görmediği müze" sözü doğru kalsın diye atlanır. */
+export const FIRST_UNSEEN_MUSEUM = 2000;
+
+export function randomMuseumNumber(random = Math.random) {
+  return FIRST_UNSEEN_MUSEUM + Math.floor(random() * (1_000_000 - FIRST_UNSEEN_MUSEUM));
+}
+
 export const MAX_SEED = 2 ** 31 - 1; // Sunucudaki sınırla aynı (protocol.py: Seed)
 
 /** Klavye tuşunu eyleme çevirir (karar 4.4): oklar / WASD hareket, Space bekle. Diğer tuşlar null. */
