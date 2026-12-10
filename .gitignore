@@ -15,8 +15,12 @@ dist/
 # Eğitim çıktıları (yeniden üretilebilir, depoya girmez)
 models/*
 !models/.gitkeep
+# Deneylerin özet tabloları ve grafikleri (results/<deney>/) depoya girer; ham kayıtlar girmez.
 results/*
 !results/.gitkeep
+!results/*/
+results/raw/
+results/quick/
 
 # Ortam değişkenleri
 .env

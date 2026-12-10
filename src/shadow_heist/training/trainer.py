@@ -10,7 +10,6 @@ from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.config import EnvConfig, TrainConfig
 from shadow_heist.env.actions import Action
 from shadow_heist.env.grid_map import GridMap
-from shadow_heist.env.state_encoder import encode
 from shadow_heist.env.stealth_env import Observation, Outcome, StealthEnv, StepResult
 
 if TYPE_CHECKING:
@@ -78,7 +77,7 @@ def run_training_episode(
     while True:
         action = agent.act(observation)
         explored = agent.last_action_explored
-        q_before = agent.q_values(encode(observation)).copy() if on_step else None
+        q_before = agent.q_values(agent.encoder(observation)).copy() if on_step else None
         result = env.step(action)
         # Zaman aşımında terminated=False olduğu için gelecek değer korunur.
         agent.learn(observation, action, result.reward, result.observation, result.terminated)

@@ -11,7 +11,7 @@ Bölüm süre sınırıyla kesildiyse (truncated) oyun aslında bitmemiştir; he
 max_a' Q(s', a') kullanılmaya devam edilir.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -32,10 +32,13 @@ class QLearningAgent(Agent):
         gamma: float = 0.98,
         epsilon: float = 1.0,
         seed: int | None = None,
+        encoder: Callable[[Observation], StateKey] = encode,
     ) -> None:
         self.alpha = alpha
         self.gamma = gamma
         self.epsilon = epsilon
+        # Gözlemi tablo anahtarına çeviren fonksiyon (Sprint 5: kodlamalar karşılaştırılır).
+        self.encoder = encoder
         # Ajanın kendi üreteci: ortamın zar atışlarını etkilemez.
         self.rng = np.random.default_rng(seed)
         # Q-tablosu: yalnızca ziyaret edilen durumlar için satır tutulur (seyrek tablo).
@@ -65,7 +68,7 @@ class QLearningAgent(Agent):
             self.last_action_explored = True
             return Action(int(self.rng.integers(NUM_ACTIONS)))
         self.last_action_explored = False
-        return self.greedy_action(encode(observation))
+        return self.greedy_action(self.encoder(observation))
 
     def greedy_action(self, state: StateKey) -> Action:
         values = self.q_values(state)
@@ -91,11 +94,15 @@ class QLearningAgent(Agent):
         terminated: bool,
     ) -> float:
         """Tek bir geçişten öğrenir ve TD hatasını döndürür."""
-        state = encode(observation)
+        future = 0.0 if terminated else float(self.q_values(self.encoder(next_observation)).max())
+        return self._update(observation, action, reward + self.gamma * future)
+
+    def _update(self, observation: Observation, action: Action, target: float) -> float:
+        """Q(s, a) değerini hedefe α kadar yaklaştırır ve TD hatasını döndürür."""
+        state = self.encoder(observation)
         self.visits[state] = self.visits.get(state, 0) + 1
         values = self.q_values(state)
-        future = 0.0 if terminated else float(self.q_values(encode(next_observation)).max())
-        td_error = reward + self.gamma * future - values[action]
+        td_error = target - values[action]
         values[action] += self.alpha * td_error
         return td_error
 

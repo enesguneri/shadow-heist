@@ -42,3 +42,21 @@ def encode(observation: Observation) -> StateKey:
         int(guard.facing),
         int(guard.mode is GuardMode.INVESTIGATE),
     )
+
+
+def encode_exact(observation: Observation) -> StateKey:
+    """Kovasız kodlama: gardiyanın konumu göreli değil, tam hücre (Sprint 5 karşılaştırması).
+
+    (satır, sütun, hazine, gardiyan_satır, gardiyan_sütun, gardiyan_yön, araştırıyor_mu)
+    """
+    thief = observation.thief
+    base = (thief.row, thief.col, int(observation.has_item))
+    guard = observation.guard
+    if guard is None:
+        return base + NO_GUARD
+    return base + (
+        guard.position.row,
+        guard.position.col,
+        int(guard.facing),
+        int(guard.mode is GuardMode.INVESTIGATE),
+    )
