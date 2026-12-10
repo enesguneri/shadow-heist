@@ -44,7 +44,12 @@ def run_metrics(run: RunResult) -> dict[str, float | None]:
         "train_success_end": float((run.outcome[-TAIL:] == ESCAPED).mean()),
         "train_return_end": float(run.total_reward[-TAIL:].mean()),
         "first_escape": int(escapes[0]) if escapes.size else None,
+        "env_steps_to_first_escape": int(run.steps[: escapes[0] + 1].sum())
+        if escapes.size
+        else None,
         "episodes_to_80": reached,
+        # 500'lük pencere kolay haritalarda 500'ün altını gösteremez; 100'lük pencere gösterir.
+        "episodes_to_80_window100": episodes_to_target(run.outcome, window=100),
         "env_steps_to_80": int(run.steps[:reached].sum()) if reached else None,
         "cpu_seconds_to_80": float(run.cpu_seconds[reached - 1]) if reached else None,
         "cpu_seconds_total": float(run.cpu_seconds[-1]),

@@ -1,5 +1,6 @@
 """Sprint 5: deney tanımları, çalıştırıcı, özet istatistikler ve grafikler."""
 
+import json
 from dataclasses import replace
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 
 from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.config import EnvConfig, TrainConfig
-from shadow_heist.env.grid_map import GridMap, load_level
+from shadow_heist.env.grid_map import MAPS_DIR, GridMap, load_level
 from shadow_heist.env.state_encoder import encode, encode_exact
 from shadow_heist.env.stealth_env import Outcome
 from shadow_heist.experiments.definitions import (
@@ -28,6 +29,7 @@ from shadow_heist.experiments.runner import (
     load_run,
     possible_states,
 )
+from shadow_heist.experiments.scale_maps import MAP_NUMBERS, SIZES, generate, level_name
 from shadow_heist.experiments.summary import (
     episodes_to_target,
     mean_std,
@@ -123,6 +125,54 @@ def test_possible_states_hand_count():
 
 
 # ------------------------------------------------------------------- özetler
+def test_old_cached_runs_without_the_guard_field_are_still_valid(tmp_path):
+    """Alan sonradan eklendi; eski kayıtlar gardiyanlıydı ve yeniden koşulmamalı."""
+    execute(SPEC, tmp_path, eval_episodes=5)
+    path = tmp_path / f"{SPEC.key}.npz"
+    with np.load(path) as data:
+        arrays = {k: data[k] for k in data.files}
+    meta = json.loads(str(arrays.pop("meta")))
+    del meta["spec"]["guard_enabled"]
+    np.savez_compressed(path, **arrays, meta=json.dumps(meta))
+    assert is_cached(tmp_path, SPEC, 5)
+    assert not is_cached(tmp_path, replace(SPEC, guard_enabled=False), 5)
+
+
+# ------------------------------------------------------- ölçeklenme haritaları
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("number", MAP_NUMBERS)
+def test_scale_maps_match_the_generator_and_follow_the_rules(size, number):
+    grid = load_level(level_name(size, number))  # geçersiz harita burada hata verir
+    text = (MAPS_DIR / f"{level_name(size, number)}.txt").read_text(encoding="utf-8")
+    assert text == generate(size, number)
+    n = size - 2
+    assert (grid.width, grid.height) == (size, size)
+    assert grid.start == (1, 1) and grid.treasure == (n, n) and len(grid.waypoints) == 4
+    cells = grid.walkable_positions()
+    assert len(grid.reachable_from(grid.start)) == len(cells)
+    assert 1 - len(cells) / n**2 == pytest.approx(0.18, abs=0.02)
+    assert sum(grid.is_shadow(p) for p in cells) / len(cells) == pytest.approx(0.18, abs=0.02)
+
+
+def test_scaling_uses_one_map_per_seed_and_one_budget_per_condition():
+    variants = EXPERIMENTS["scaling"].variants
+    for variant in variants:
+        assert len({s.level for s in variant.runs(SEEDS)}) == len(SEEDS)
+    for group in ("guard", "no_guard"):
+        assert len({v.spec.config.episodes for v in variants if v.group == group}) == 1
+
+
+def test_no_guard_run_never_meets_the_guard(tmp_path):
+    spec = replace(SPEC, guard_enabled=False)
+    execute(spec, tmp_path, eval_episodes=5)
+    run = load_run(tmp_path, spec)
+    assert {OUTCOMES[i] for i in run.outcome} <= {Outcome.ESCAPED, Outcome.TIMEOUT}
+    grid = load_level("level_01")
+    # (hazinesiz + hazineyle) her hücre; hazine ve çıkıştaki birer imkânsız durum düşer.
+    assert run.meta["states_possible"] == 2 * len(grid.walkable_positions()) - 2
+
+
+# ------------------------------------------------------------------- özetler (hesaplar)
 def test_rolling_mean():
     np.testing.assert_allclose(rolling_mean(np.array([1, 0, 1, 1]), 2), [0.5, 0.5, 1.0])
     assert rolling_mean(np.array([1]), 2).size == 0

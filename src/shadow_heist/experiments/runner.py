@@ -51,7 +51,9 @@ class RunResult:
     meta: dict
 
 
-def possible_states(grid_map: GridMap, encoder: Callable) -> set[StateKey]:
+def possible_states(
+    grid_map: GridMap, encoder: Callable, guard_enabled: bool = True
+) -> set[StateKey]:
     """Karar verilebilecek tüm durumlar (kapsama oranının paydası).
 
     Bölümün bittiği (aynı hücre, hazineyle çıkışta) ve oluşamayacak (hazine hücresinde hazinesiz)
@@ -60,7 +62,7 @@ def possible_states(grid_map: GridMap, encoder: Callable) -> set[StateKey]:
     """
     cells = grid_map.reachable_from(grid_map.start)
     guards: list[GuardView | None] = [None]
-    if grid_map.guard_start is not None:
+    if guard_enabled and grid_map.guard_start is not None:
         guards = [
             GuardView(cell, facing, mode, 0)
             for cell in grid_map.reachable_from(grid_map.guard_start)
@@ -104,6 +106,8 @@ def is_cached(raw_dir: Path, spec: RunSpec, eval_episodes: int) -> bool:
     if not raw_path(raw_dir, spec).exists():
         return False
     meta = load_run(raw_dir, spec).meta
+    # Bu alan eklenmeden önceki kayıtların hepsi gardiyanlıydı.
+    meta["spec"].setdefault("guard_enabled", True)
     return all(meta.get(k) == v for k, v in _identity(spec, eval_episodes).items())
 
 
@@ -113,7 +117,8 @@ def execute(spec: RunSpec, raw_dir: Path, eval_episodes: int = EVAL_EPISODES) ->
     encoder = ENCODERS[spec.encoding]
     agent_class, run_one = ALGORITHMS[spec.algorithm]
     # Tohumlar `trainer.make_run` ile aynı: q-learning sonuçları `train` komutuyla birebir aynı.
-    env = StealthEnv(grid, EnvConfig(), seed=config.seed)
+    env_config = EnvConfig(guard_enabled=spec.guard_enabled)
+    env = StealthEnv(grid, env_config, seed=config.seed)
     agent = agent_class(
         alpha=config.alpha, gamma=config.gamma, seed=config.seed + 1, encoder=encoder
     )
@@ -135,7 +140,7 @@ def execute(spec: RunSpec, raw_dir: Path, eval_episodes: int = EVAL_EPISODES) ->
     agent.save(raw_dir / f"{spec.key}-q.npz")
     meta = _identity(spec, eval_episodes) | {
         "states_visited": states_visited,
-        "states_possible": len(possible_states(grid, encoder)),
+        "states_possible": len(possible_states(grid, encoder, spec.guard_enabled)),
         "evaluation": asdict(evaluate(env, agent, episodes=eval_episodes)),
     }
     # Önce geçici dosya: yarıda kesilen bir yazma, bitmiş bir eğitim gibi görünmesin.

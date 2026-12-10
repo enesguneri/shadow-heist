@@ -36,6 +36,8 @@ LABELS = {
     "alpha": "Learning rate α",
     "gamma": "Discount factor γ",
     "epsilon_decay_fraction": "Exploration decay (share of training)",
+    "no_guard": "Guard off",
+    "guard": "Guard on",
     "level_01": "level_01 (8×8)",
     "level_02": "level_02 (12×12)",
 }
@@ -85,6 +87,8 @@ def plot_experiment(experiment: Experiment, out_dir: Path, raw_dir: Path) -> lis
         if experiment.name == "algorithms":
             variant = next(v for v in experiment.variants if v.group == "level_02")
             paths.append(policy_figure(variant.spec, raw_dir, out_dir))
+        if experiment.name == "scaling":
+            paths.append(experience_by_size(experiment, out_dir))
     return paths
 
 
@@ -125,6 +129,8 @@ def learning_curves(experiment: Experiment, out_dir: Path) -> Path:
             )
             ax.plot(x, mean, color=colors[variant], label=label(variant))
         ax.axhline(TARGET_RATE, color=MUTED, linewidth=0.8)
+        if group == "no_guard":
+            ax.set_xlim(0, 2000)  # sonrası her boyutta %100: ayrıntı baştaki yükseliştedir
         ax.set(title=label(group), xlabel="Training episode", ylim=(0, 1), xlim=(0, None))
         ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1000:g}K" if v else "0"))
@@ -172,6 +178,53 @@ def evaluation_dots(experiment: Experiment, out_dir: Path) -> Path:
     axes[0][0].set_ylabel("Escape rate (1,000 greedy episodes)")
     fig.tight_layout()
     return _save(fig, out_dir / "evaluation.png")
+
+
+def experience_by_size(experiment: Experiment, out_dir: Path) -> Path:
+    """Harita boyutu → gereken deneyim. Her nokta bir harita, çizgi ortalama."""
+    rows = read_csv(out_dir / "runs.csv")
+    panels = [
+        ("no_guard", "first_escape", "Guard off: first escape", "Training episode"),
+        (
+            "no_guard",
+            "episodes_to_80_window100",
+            "Guard off: reaching 80%",
+            "Training episode (last 100 ≥ 80%)",
+        ),
+        ("guard", "states_visited", "Guard on: states learned", "States in the Q-table"),
+    ]
+    fig, axes = plt.subplots(1, len(panels), figsize=(10.2, 3.2))
+    for ax, (group, metric, title, unit) in zip(axes, panels, strict=True):
+        variants = _groups(experiment)[group]
+        colors = colors_for(experiment, variants)
+        names = []
+        for i, variant in enumerate(variants):
+            values = [
+                float(r[metric])
+                for r in rows
+                if r["group"] == group and r["variant"] == variant and r[metric]
+            ]
+            if not values:
+                names.append(f"{variant}\nnot reached")
+                continue
+            ax.plot(
+                i + np.linspace(-0.14, 0.14, len(values)),
+                values,
+                "o",
+                color=colors[variant],
+                markersize=6,
+                markeredgecolor="white",
+                markeredgewidth=0.8,
+            )
+            mean = float(np.mean(values))
+            ax.plot([i - 0.28, i + 0.28], [mean, mean], color=INK, linewidth=1.5)
+            names.append(f"{variant}\n{mean:,.0f}")
+        ax.set_xticks(range(len(variants)), names)
+        ax.set(title=title, ylabel=unit, xlim=(-0.5, len(variants) - 0.5), ylim=(0, None))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        ax.grid(axis="x", visible=False)
+    fig.tight_layout()
+    return _save(fig, out_dir / "experience_by_size.png")
 
 
 def policy_figure(spec: RunSpec, raw_dir: Path, out_dir: Path) -> Path:
