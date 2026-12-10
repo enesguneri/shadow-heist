@@ -471,6 +471,11 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 - **Sunum:** Raporun özeti + canlı demo (eğitilmiş ajan) + öğrenme eğrileri ve karşılaştırma grafikleri.
 - **DoD:** Tüm deneyler tek komutla tekrar üretilebilir; README, rapor ve sunum tamam; testler %100 yeşil.
 
+### 🧠 Sprint 6 — Görmediği Haritada Oynayan Ajan (DQN) ✅ (11.12.2026)
+> Kararlar (6.1–6.5), sonuçlar ve doğrulama: `docs/sprints/sprint-6.md`.
+- Plana sonradan eklendi (Enes'in isteği). Q-learning ana algoritma olarak kalır.
+- **6a:** haritadan bağımsız bakış, NumPy ile DQN, genelleme deneyi. **6b:** Trained agent'ta DQN ve *Random museum*.
+
 ---
 
 ## 8. Riskler ve Önlemler

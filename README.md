@@ -46,7 +46,14 @@ Keşif kapalıyken kaçış oranı (1.000 bölüm; öğrenen ajanlarda 5 seed'in
 - **Harita boyutu:** gardiyansız oyunda harita büyüdükçe ilk kaçış için gereken deneyim hızla artıyor. Gardiyanlı oyunda ise
   büyük harita saklanacak yer bıraktığı için daha kolay.
 
-Deneylerin tamamı, grafikler ve yorumlar: [docs/sprints/sprint-5.md](docs/sprints/sprint-5.md). Yeniden üretmek için:
+### Görmediği haritada
+
+Q-tablosu yalnızca eğitildiği haritayı bilir. Haritadan bağımsız bir bakış ve sinir ağı (DQN, NumPy ile elle yazıldı) ile ajan,
+eğitimde hiç görmediği 20 müzede **%71,4 ± 1,9** oranında kaçıyor (ezberleyen tablo %0, aynı bakışla tablo %41,3).
+
+![Görülmemiş haritalar](results/generalization/unseen_maps.png)
+
+Deneylerin tamamı, grafikler ve yorumlar: [sprint-5.md](docs/sprints/sprint-5.md), [sprint-6.md](docs/sprints/sprint-6.md). Yeniden üretmek için:
 
 ```bash
 python -m shadow_heist.cli.experiments run all
@@ -67,6 +74,7 @@ python -m shadow_heist.cli.experiments run all
 | 4b | Görsel cila | ✅ |
 | 4c | Oyun görünümü (karakterler, müze) | ✅ |
 | 5 | Deneyler ve grafikler | ✅ |
+| 6 | Görmediği haritada oynayan ajan (DQN) | ✅ |
 | – | Rapor ve sunum | ⏳ |
 
 ## Eğitim ve Değerlendirme

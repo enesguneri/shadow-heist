@@ -37,6 +37,7 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | 4b | [Görsel Cila](sprints/sprint-4b.md) | ✅ |
 | 4c | [Oyun Görünümü](sprints/sprint-4c.md) | ✅ |
 | 5 | [Deneyler ve Analiz](sprints/sprint-5.md) | ✅ |
+| 6 | [Görmediği Haritada Oynayan Ajan (DQN)](sprints/sprint-6.md) | ✅ |
 
 ## Rapora Eşleme (taslak)
 
