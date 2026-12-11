@@ -57,18 +57,53 @@ export function renderDecisionTag(tagEl, decision) {
   tagEl.className = `tag tag-decision ${decision.explored ? "explore" : "exploit"}`;
 }
 
-/** Gardiyan modu ve şüphe metresi. */
+/** Gardiyanın durumu tek satırda (karar 4d.1): renkli nokta, ne yaptığı ve şüphe metresi. */
 export function renderGuard(container, guard, alarmThreshold) {
   container.replaceChildren();
+  container.className = "guard-line";
   if (!guard) {
     container.append(el("span", { class: "muted" }, "No guard in this run."));
     return;
   }
+  const investigating = guard.mode === "INVESTIGATE";
   const meter = el("span", { class: "meter", title: `Suspicion ${guard.suspicion} / ${alarmThreshold}` });
   for (let i = 0; i < alarmThreshold; i++) meter.append(el("i", { class: i < guard.suspicion ? "on" : "" }));
   container.append(
-    el("span", { class: `tag ${guard.mode.toLowerCase()}` }, guard.mode),
-    el("span", { class: "muted" }, "Suspicion"),
+    el("span", { class: `dot ${investigating ? "alarm" : "patrol"}`, title: guard.mode }),
+    el("span", {}, investigating ? "Guard is investigating" : "Guard is patrolling"),
+    el("span", { class: "muted suspicion" }, "suspicion"),
     meter,
   );
+}
+
+/** Açılır liste. `options`: [değer, yazı] çiftleri; seçim değişince `onChange(değer)`. */
+export function selectEl(options, value, onChange, label) {
+  const select = el("select", { class: "select wide", "aria-label": label },
+    ...options.map(([v, text]) => el("option", { value: String(v) }, text)));
+  select.value = String(value);
+  select.addEventListener("change", () => onChange(select.value));
+  return select;
+}
+
+/** Etiketli alan: üstte küçük etiket, altında kontrol. */
+export function labelled(label, control) {
+  return el("div", { class: "labelled" }, el("span", { class: "label" }, label), control);
+}
+
+/** Açılır ayrıntı bölümü (karar 4d.1). `onToggle(açık mı)` isteğe bağlı. */
+export function moreSection(title, { open = false, onToggle = null } = {}, ...children) {
+  const details = el("details", { class: "more", open }, el("summary", {}, title), ...children);
+  if (onToggle) details.addEventListener("toggle", () => onToggle(details.open));
+  return details;
+}
+
+/** Büyük sonuç: { value, caption } yazılır, `hint` varsa altında komut olarak. */
+export function renderHeadline(container, { value, caption, hint }) {
+  container.replaceChildren(el("div", { class: "big" }, value), el("div", { class: "muted" }, caption));
+  if (hint) container.append(el("code", { class: "hint-code" }, hint));
+}
+
+/** Adım bilgisi tek satırda: "step 16 / 60 · return −16.0 · …". */
+export function stepLine(parts) {
+  return el("p", { class: "step-line mono" }, parts.filter(Boolean).join("  ·  "));
 }

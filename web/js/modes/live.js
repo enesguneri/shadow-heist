@@ -3,7 +3,7 @@
 
 import { api } from "../api.js";
 import { outcomeChart } from "../hud/chart.js";
-import { el, fmt, renderDecisionTag, renderGuard, renderQPanel } from "../hud/hud.js";
+import { el, fmt, moreSection, renderDecisionTag, renderGuard, renderQPanel, selectEl } from "../hud/hud.js";
 import { decisionAt } from "../logic/episode.js";
 import {
   formatDuration,
@@ -131,14 +131,15 @@ export class LiveTraining {
         el("button", { "aria-pressed": String(value === selected), onclick: () => { this.captureInputs(); onPick(value); } }, label)));
       return node;
     };
-    const levelSeg = seg(this.levels.map((l) => [l.map.name, `${l.map.name} · ${l.map.width}×${l.map.height}`]),
+    const levelSelect = selectEl(this.levels.map((l) => [l.map.name, `${l.map.name} · ${l.map.width}×${l.map.height}`]),
       this.form.level, (name) => {
+        this.captureInputs();
         const previous = this.levelView(this.form.level);
         if (this.form.episodes === previous?.default_episodes) this.form.episodes = this.levelView(name).default_episodes;
         this.form.level = name;
         this.view = null;
         this.render();
-      });
+      }, "Level");
     const guardSeg = seg([[true, "On"], [false, "Off"]], this.form.guard, (on) => {
       this.form.guard = on;
       this.view = null;
@@ -162,22 +163,25 @@ export class LiveTraining {
 
     const field = (label, control) => el("div", { class: "field" }, el("span", { class: "muted" }, label), control);
     const setup = el("section", { class: "sec" }, el("h4", {}, "New training run"),
-      field("Level", levelSeg), field("Guard", guardSeg), field("Episodes", this.episodesInput), field("Seed", this.seedInput),
-      el("p", { class: "q-note" }, "α 0.1 · γ 0.98 · ε 1.0 → 0.05 (defaults; tuned from the terminal in Sprint 5)"),
+      field("Level", levelSelect), field("Guard", guardSeg), field("Episodes", this.episodesInput), field("Seed", this.seedInput),
       this.targetEl);
-    const speed = el("section", { class: "sec" }, el("h4", {}, "Speed"),
+    // Hız ve öğrenme parametreleri açılır bölümde (karar 4d.1). Hız seçilmişse bölüm açık kalır ki seçim görünsün.
+    const options = moreSection("Speed and parameters", { open: this.optionsOpen ?? false, onToggle: (open) => (this.optionsOpen = open) },
       el("div", { class: "row" }, speedSeg, this.form.speed === "sample" ? el("span", { class: "muted" }, "every", everySeg) : null),
       el("p", { class: "q-note" }, {
         watch: "Training waits until each episode has finished playing.",
         sample: `Training runs at full speed; every ${fmt.int(this.form.every)}th episode is recorded and the newest one is played.`,
         full: "The scene stays still; only the charts and the heatmap update.",
-      }[this.form.speed]));
-    this.startButton = el("button", { class: "btn primary", onclick: () => this.start() }, "Start training");
+      }[this.form.speed]),
+      el("p", { class: "q-note" }, "α 0.1 · γ 0.98 · ε 1.0 → 0.05 (defaults; experiments with other values are run from the terminal)"));
+    this.startButton = el("button", { class: "btn primary block", onclick: () => this.start() }, "Start training");
     const previous = this.status && !ACTIVE.includes(this.status.state)
-      ? el("button", { class: "btn", onclick: () => { this.dismissed = null; this.view = null; this.render(); } }, "Back to last result")
+      ? el("button", { class: "btn block", onclick: () => { this.dismissed = null; this.view = null; this.render(); } }, "Back to last result")
       : null;
-    this.app.side.replaceChildren(setup, speed, el("div", { class: "row" }, this.startButton, previous),
-      el("p", { class: "q-note" }, "Charts, Q-values and status appear once training starts. You can switch tabs while it runs."));
+    this.app.side.replaceChildren(setup, options,
+      el("div", { class: "bottom" },
+        el("p", { class: "q-note" }, "Charts, Q-values and status appear once training starts. You can switch tabs while it runs."),
+        this.startButton, previous));
     this.updateTarget();
   }
 
@@ -286,8 +290,8 @@ export class LiveTraining {
     this.sampleHeading = el("h4");
     this.statsEl = el("div", { class: "stats" });
     this.qEl = el("div");
-    this.guardEl = el("div", { class: "row", style: "margin-top:8px" });
-    const sample = el("section", { class: "sec" }, this.sampleHeading, this.statsEl, this.qEl, this.guardEl);
+    this.guardEl = el("div");
+    const sample = el("section", { class: "sec" }, this.sampleHeading, this.statsEl, this.guardEl, this.qEl);
     this.app.side.replaceChildren(training, charts, sample);
     this.chartPoints = -1;
     this.renderSamplePanel(null);
@@ -408,9 +412,9 @@ export class LiveTraining {
     }
     const frame = d.frames[k];
     const last = k === d.frames.length - 1;
-    this.sampleHeading.textContent = last ? `Sampled episode ended: ${d.outcome}` : "Sampled episode · Q(s, ·) for the next move";
+    this.sampleHeading.textContent = last ? `Sampled episode ended: ${d.outcome}` : "Sampled episode";
     this.statsEl.replaceChildren(
-      ...[["episode", fmt.int(d.episode)], ["step", `${k} / ${d.steps}`], ["return", fmt.num(frame.total_reward)], ["ε", fmt.num(d.epsilon, 3)]]
+      ...[["episode", fmt.int(d.episode)], ["step", `${k} / ${d.steps}`], ["return", fmt.num(frame.total_reward)]]
         .map(([label, value]) => el("div", {}, el("b", {}, value), el("span", {}, label))));
     renderQPanel(this.qEl, decision, d.actions);
     renderGuard(this.guardEl, frame.guard, this.status.alarm_threshold);
@@ -441,7 +445,7 @@ export class LiveTraining {
       sections.push(el("section", { class: "sec" }, el("h4", {}, `Greedy evaluation · ${fmt.int(s.evaluation[0].episodes)} episodes`), table));
     } else if (s.state === "stopped") {
       sections.push(el("section", { class: "sec" }, el("p", { class: "q-note" },
-        "Not evaluated because the training was stopped early. The saved episodes can still be opened in the Episode viewer."),
+        "Not evaluated because the training was stopped early. The saved episodes can still be opened in the Episodes tab."),
       el("code", {}, `python -m shadow_heist.cli.evaluate --run ${s.run_id}`)));
     }
 
@@ -449,8 +453,8 @@ export class LiveTraining {
     sections.push(chartSec);
     const open = (mode) => this.app.openRun(s.run_id, mode);
     sections.push(el("div", { class: "row" },
-      s.state !== "failed" ? el("button", { class: "btn primary", onclick: () => open("viewer") }, "Open in Episode viewer") : null,
-      s.state === "finished" ? el("button", { class: "btn", onclick: () => open("trained") }, "Watch trained agent") : null,
+      s.state !== "failed" ? el("button", { class: "btn primary", onclick: () => open("viewer") }, "Open in Episodes") : null,
+      s.state === "finished" ? el("button", { class: "btn", onclick: () => open("trained") }, "Watch the trained agent") : null,
       el("button", { class: "btn", onclick: () => { this.dismissed = s.run_id; this.view = null; this.render(); } }, "New run")));
     this.app.side.replaceChildren(...sections);
 

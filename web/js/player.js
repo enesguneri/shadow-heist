@@ -1,4 +1,5 @@
-// Alt oynatma çubuğu (karar 3.4, 3.5): oynat/duraklat, kare ileri/geri, hız, zaman çubuğu, olay işaretleri.
+// Alt oynatma çubuğu (karar 3.4, 3.5, 4d.5): oynat/duraklat, kare ileri/geri, zaman çubuğu, olay işaretleri, hız.
+// Başa dönmek için zaman çubuğu başa çekilir.
 
 import { EVENT_KINDS, eventMarkers } from "./logic/episode.js";
 
@@ -18,14 +19,12 @@ export class Player {
     this.count = root.querySelector("#step-count");
     this.playButton = root.querySelector('[data-act="toggle"]');
 
-    root.querySelector('[data-act="start"]').addEventListener("click", () => this.seek(0));
     root.querySelector('[data-act="prev"]').addEventListener("click", () => this.step(-1));
     root.querySelector('[data-act="next"]').addEventListener("click", () => this.step(1));
     this.playButton.addEventListener("click", () => this.toggle());
     this.scrubber.addEventListener("input", () => this.seek(Number(this.scrubber.value), { keepPlaying: true }));
-    root.querySelectorAll("#speed-seg button").forEach((b) =>
-      b.addEventListener("click", () => this.setSpeed(Number(b.dataset.speed))),
-    );
+    this.speedSelect = root.querySelector("#speed-select");
+    this.speedSelect.addEventListener("change", () => this.setSpeed(Number(this.speedSelect.value)));
     this.setSpeed(1);
     this.setEnabled(false);
   }
@@ -98,7 +97,7 @@ export class Player {
       }
       this.seek(this.index + 1, { keepPlaying: true, animate: true });
     }, this.stepMs());
-    this.playButton.textContent = "⏸";
+    this.playButton.textContent = "❚❚";
   }
 
   pause() {
@@ -114,7 +113,7 @@ export class Player {
 
   setSpeed(speed) {
     this.speed = speed;
-    this.root.querySelectorAll("#speed-seg button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.speed) === speed));
+    this.speedSelect.value = String(speed);
     if (this.timer) this.play();
   }
 }

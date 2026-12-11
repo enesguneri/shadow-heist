@@ -17,6 +17,7 @@ import { BACK_WALL_HEIGHT, FLOOR_TOP, buildMuseum } from "./museum.js";
 const FACING_ANGLE = { NORTH: 0, EAST: -Math.PI / 2, SOUTH: Math.PI, WEST: Math.PI / 2 };
 const ARROW_ANGLE = { UP: 0, LEFT: Math.PI / 2, DOWN: Math.PI, RIGHT: -Math.PI / 2 };
 const ARROW_OPACITY = 0.85;
+const ARROW_COLOR = "#E6E9EE";
 const THIEF_TURN_MS = 120;
 const FLOOR_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_TOP);
 const GLOW_PERIOD_MS = 900;
@@ -96,7 +97,6 @@ export class Scene {
     this.onHoverCell = onHoverCell;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setClearColor(cssColor("--bg"));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.prepend(this.renderer.domElement);
@@ -104,25 +104,16 @@ export class Scene {
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera();
     // Güneş: duvarların ve karakterlerin gölgesini düşürür. Konumu ve gölge kutusu haritaya göre setMap'te ayarlanır.
-    this.sun = new THREE.DirectionalLight(cssColor("--scene-sun"), SUN_LIGHT);
+    this.sun = new THREE.DirectionalLight("#FFFFFF", SUN_LIGHT);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.02;
-    const sky = new THREE.HemisphereLight(cssColor("--scene-sky"), cssColor("--scene-ground"), SKY_LIGHT);
-    this.scene.add(sky, this.sun, this.sun.target);
-
-    this.colors = {
-      escaped: new THREE.Color(cssColor("--scene-exit")),
-      vision: new THREE.Color(cssColor("--vision")),
-      alarm: new THREE.Color(cssColor("--alarm")),
-      explore: new THREE.Color(cssColor("--explore")),
-      exploit: new THREE.Color(cssColor("--exploit")),
-      heatMid: new THREE.Color(HEAT_COLORS.neutral),
-    };
+    this.sky = new THREE.HemisphereLight("#FFFFFF", "#FFFFFF", SKY_LIGHT);
+    this.scene.add(this.sky, this.sun, this.sun.target);
     // Tüm görüş karoları tek malzemeyi paylaşır: renk geçişi bir kez hesaplanır.
-    this.visionMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false });
-    this.visionTween = new Tween(rgb(this.colors.vision));
+    this.visionMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    this.readColors();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.root = null;
@@ -133,6 +124,37 @@ export class Scene {
     canvas.addEventListener("pointermove", (e) => this.hover(e));
     canvas.addEventListener("pointerleave", () => this.onHoverCell?.(null));
     this.renderer.setAnimationLoop(() => this.tick(performance.now()));
+  }
+
+  /** Renkleri theme.css'teki değişkenlerden okur (açılışta ve tema değişince). */
+  readColors() {
+    this.renderer.setClearColor(cssColor("--stage"));
+    this.sun.color.set(cssColor("--scene-sun"));
+    this.sky.color.set(cssColor("--scene-sky"));
+    this.sky.groundColor.set(cssColor("--scene-ground"));
+    this.colors = {
+      escaped: new THREE.Color(cssColor("--scene-exit")),
+      vision: new THREE.Color(cssColor("--vision")),
+      alarm: new THREE.Color(cssColor("--alarm")),
+      explore: new THREE.Color(cssColor("--explore")),
+      exploit: new THREE.Color(cssColor("--exploit")),
+      heatMid: new THREE.Color(HEAT_COLORS.neutral),
+    };
+    this.visionMat.opacity = Number(cssColor("--vision-opacity")) || 0.5;
+    this.visionTween = new Tween(rgb(this.colors.vision));
+  }
+
+  /**
+   * Tema değişti (karar 4d.7): renkler yeniden okunur, müze yeni renklerle kurulur ve son kare ile ısı haritası
+   * olduğu gibi yeniden çizilir. Karakterler kaymadan yerine konur.
+   */
+  setTheme() {
+    this.readColors();
+    if (!this.map) return;
+    const [shown, heat] = [this.shown, this.heatArgs];
+    this.setMap(this.map);
+    if (shown) this.showFrame(shown.frame, shown.decision, null, shown.outcome);
+    if (heat) this.setHeat(...heat);
   }
 
   /** Her ekran karesinde: geçişlerin o anki değerlerini uygular ve çizer. */
@@ -214,6 +236,7 @@ export class Scene {
       });
     }
     this.map = map;
+    this.shown = this.heatArgs = null;
     const root = (this.root = new THREE.Group());
     const { group, treasure } = buildMuseum(map, (name) => cssColor(`--scene-${name}`));
     this.treasure = treasure;
@@ -222,7 +245,8 @@ export class Scene {
     const hatch = new THREE.MeshBasicMaterial({ map: hatchTexture(), transparent: true, depthWrite: false });
     const arrowGeo = arrowGeometry();
     const dotGeo = new THREE.CircleGeometry(0.09, 16).rotateX(-Math.PI / 2);
-    const arrowColor = cssColor("--text");
+    // Oklar yalnızca ısı haritasının üstünde görünür; ısı renkleri iki temada aynı olduğundan okun rengi de sabit (açık).
+    const arrowColor = ARROW_COLOR;
     // Okların her biri ayrı solup belirdiği için malzemeleri hücreye özel.
     const arrowMat = () => new THREE.MeshBasicMaterial({ color: arrowColor, transparent: true, opacity: 0, depthWrite: false });
 
@@ -304,6 +328,7 @@ export class Scene {
    */
   showFrame(frame, decision, motion = null, outcome = null) {
     if (!this.map) return;
+    this.shown = { frame, decision, outcome };
     const now = performance.now();
     const move = motion ? ms(moveDuration(motion.stepMs)) : 0;
     this.thief.visible = true;
@@ -363,6 +388,7 @@ export class Scene {
   clearFrame() {
     if (!this.map) return;
     this.thief.visible = this.guard.visible = false;
+    this.shown = null;
     this.lastThief = this.lastGuard = null; // Sonraki kare yeni bir bölümün başı: kayma yok
     this.outcome = this.effectStart = null;
     this.setCarrying(false);
@@ -376,6 +402,7 @@ export class Scene {
   setHeat(phase, showArrows) {
     if (!this.map) return;
     this.heat = phase;
+    this.heatArgs = [phase, showArrows];
     const now = performance.now();
     for (const [key, cell] of this.cells) {
       const [r, c] = key.split(",").map(Number);

@@ -5,6 +5,7 @@ import {
   FIRST_UNSEEN_MUSEUM,
   MAX_SEED,
   addOutcome,
+  agentHeadline,
   evaluationRate,
   keyToAction,
   nextSeed,
@@ -12,6 +13,7 @@ import {
   randomMuseumNumber,
   rateText,
   resultSummary,
+  sessionLine,
   tallyTotal,
 } from "../js/logic/play.js";
 
@@ -76,4 +78,39 @@ test("random museums are never one of the DQN's training maps (1000-1099)", () =
   assert.ok(FIRST_UNSEEN_MUSEUM > 1099);
   const highest = randomMuseumNumber(() => 0.999999999);
   assert.ok(Number.isInteger(highest) && highest < 1_000_000);
+});
+
+const EVALUATION = { reports: [{ agent: "q-learning", success_rate: 0.99, episodes: 1000 }, { agent: "random", success_rate: 0, episodes: 1000 }] };
+
+test("headline on the run's own map is the saved evaluation", () => {
+  const h = agentHeadline({ agent: "q-learning", evaluation: EVALUATION, museum: null, runId: "level_02_seed0" });
+  assert.equal(h.value, "99.0%");
+  assert.equal(h.caption, "escaped in 1,000 test episodes");
+  assert.equal(h.hint, null);
+});
+
+test("headline without an evaluation says how to create one", () => {
+  const h = agentHeadline({ agent: "shortest-path", evaluation: EVALUATION, museum: null, runId: "level_02_seed0" });
+  assert.equal(h.value, "–");
+  assert.equal(h.hint, "python -m shadow_heist.cli.evaluate --run level_02_seed0");
+});
+
+test("headline for DQN is its unseen-museum rate, or how to train it", () => {
+  const dqn = { unseen_success: 0.735, maps: 20 };
+  assert.equal(agentHeadline({ agent: "dqn", dqn }).value, "74%");
+  assert.match(agentHeadline({ agent: "dqn", dqn }).caption, /20 museums it never saw/);
+  assert.match(agentHeadline({ agent: "dqn", dqn: null }).hint, /experiments run generalization/);
+});
+
+test("headline on a new museum is this session's rate (no evaluation exists there)", () => {
+  const museum = { size: 12, number: 5000 };
+  assert.equal(agentHeadline({ agent: "q-learning", evaluation: EVALUATION, museum, tally: {} }).value, "–");
+  const h = agentHeadline({ agent: "q-learning", evaluation: EVALUATION, museum, tally: { escaped: 1, caught: 3 } });
+  assert.equal(h.value, "25%");
+  assert.equal(h.caption, "escaped in 4 new museums this session");
+});
+
+test("session line is empty until an episode has finished", () => {
+  assert.equal(sessionLine({}), "");
+  assert.equal(sessionLine({ escaped: 2, detected: 1 }), "This session: 2 of 3 escaped");
 });

@@ -2,7 +2,7 @@
 // Oyun sunucuda yaşar; tarayıcı yalnızca basılan eylemi gönderir ve dönen kareyi çizer.
 
 import { api } from "../api.js";
-import { el, fmt, renderGuard, renderQPanel } from "../hud/hud.js";
+import { el, fmt, moreSection, renderGuard, renderQPanel, stepLine } from "../hud/hud.js";
 import { bestActions } from "../logic/episode.js";
 import { addOutcome, evaluationRate, keyToAction, nextSeed, rateText, resultSummary, tallyTotal } from "../logic/play.js";
 
@@ -54,41 +54,30 @@ export class HumanMode {
     this.modal.hidden = true;
   }
 
+  /** Tuş açıklaması sahnenin köşesinde (karar 4d.5); panelde durum, skor ve açılır tavsiye. */
   renderPanel() {
-    const controls = el("section", { class: "sec" }, el("h4", {}, "Controls"),
-      el("div", { class: "row" }, el("kbd", {}, "↑ ↓ ← →"), "or", el("kbd", {}, "W A S D"), "move ·", el("kbd", {}, "Space"), "wait"),
-      el("p", { class: "q-note" }, "One key = one step. Same rules as the agent, including a 5% chance to slip sideways."));
-
-    this.statusHeading = el("h4");
-    this.statsEl = el("div", { class: "stats" });
-    this.guardEl = el("div", { class: "row", style: "margin-top:8px" });
-    const status = el("section", { class: "sec" }, this.statusHeading, this.statsEl, this.guardEl);
-
-    this.adviceSeg = el("span", { class: "seg" },
-      el("button", { "data-advice": "off", onclick: () => this.setAdvice(false) }, "Off"),
-      el("button", { "data-advice": "on", onclick: () => this.setAdvice(true) }, "On"));
-    this.adviceEl = el("div");
-    const advice = el("section", { class: "sec" }, el("h4", {}, "Show agent's advice", this.adviceSeg), this.adviceEl);
+    this.statusHeading = el("div", { class: "status-big" });
+    this.stepEl = el("div");
+    this.guardEl = el("div");
+    const status = el("section", { class: "sec" }, this.statusHeading, this.stepEl, this.guardEl);
 
     this.scoreEl = el("div", { class: "stats" });
-    const score = el("section", { class: "sec" }, el("h4", {}, "You vs agent"), this.scoreEl);
+    const score = el("section", { class: "sec" }, el("h4", {}, "You vs the agent"), this.scoreEl);
 
-    const buttons = el("div", { class: "row" },
+    // Karar 4.5: tavsiye kapalı başlar; bölümü açmak tavsiyeyi açar.
+    this.adviceEl = el("div");
+    const advice = moreSection("Agent's advice", { open: this.adviceOn, onToggle: (open) => this.setAdvice(open) }, this.adviceEl);
+
+    const buttons = el("div", { class: "bottom" }, el("div", { class: "row" },
       el("button", { class: "btn", onclick: () => this.start(this.seed), title: "Same seed, same starting state" }, "Restart"),
-      el("button", { class: "btn", onclick: () => this.start(nextSeed(this.seed)) }, "New seed"));
+      el("button", { class: "btn primary", onclick: () => this.start(nextSeed(this.seed)) }, "New game")));
 
-    this.app.side.replaceChildren(controls, status, advice, score, buttons);
-    this.syncAdviceSeg();
+    this.app.side.replaceChildren(status, score, advice, buttons);
   }
 
   setAdvice(on) {
     this.adviceOn = on;
-    this.syncAdviceSeg();
     this.renderAdvice();
-  }
-
-  syncAdviceSeg() {
-    this.adviceSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.advice === "on") === this.adviceOn));
   }
 
   async start(seed) {
@@ -138,11 +127,11 @@ export class HumanMode {
     this.app.scene.showFrame(frame, null, motion, this.view.done ? this.view.outcome : null);
     this.app.refreshHeat(frame);
     this.app.decisionTag.hidden = true;
-    this.statusHeading.textContent = this.view.done ? `Game over: ${this.view.outcome}` : "Your turn";
-    this.statsEl.replaceChildren(
-      ...[["seed", fmt.int(this.view.seed)], ["step", String(frame.step)], ["return", fmt.num(frame.total_reward)],
-        ["treasure", frame.has_item ? "carrying" : "not yet"]]
-        .map(([label, value]) => el("div", {}, el("b", {}, value), el("span", {}, label))));
+    this.statusHeading.textContent = this.view.done ? `Game over: ${this.view.outcome}` : frame.has_item ? "Now get to the exit" : "Find the treasure";
+    this.stepEl.replaceChildren(stepLine([
+      `step ${frame.step}`, `return ${fmt.num(frame.total_reward)}`, frame.has_item ? "treasure: carrying" : "treasure: not yet",
+      `seed ${fmt.int(this.view.seed)}`,
+    ]));
     renderGuard(this.guardEl, frame.guard, this.run.alarm_threshold);
     this.renderAdvice();
   }
@@ -150,10 +139,7 @@ export class HumanMode {
   /** Karar 4.5: eğitilmiş ajanın bu durumdaki Q-değerleri ve seçeceği hamle. */
   renderAdvice() {
     if (!this.view) return;
-    if (!this.adviceOn) {
-      this.adviceEl.replaceChildren(el("p", { class: "q-note" }, "Turn it on to see what the trained agent would do here."));
-      return;
-    }
+    if (!this.adviceOn) return;
     const advice = this.view.advice;
     if (!advice) {
       this.adviceEl.replaceChildren(el("p", { class: "q-note" }, "The game is over: there is no next move."));

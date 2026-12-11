@@ -2,7 +2,7 @@
 
 import { api } from "../api.js";
 import { outcomeChart } from "../hud/chart.js";
-import { el, fmt, renderDecisionTag, renderGuard, renderQPanel } from "../hud/hud.js";
+import { el, fmt, moreSection, renderDecisionTag, renderGuard, renderQPanel, selectEl, stepLine } from "../hud/hud.js";
 import { decisionAt } from "../logic/episode.js";
 import {
   OUTCOME_FILTERS,
@@ -53,9 +53,20 @@ export class EpisodeViewer {
     const jumps = quickJumps(this.history);
 
     this.chart = outcomeChart(this.history, (n) => this.load(n));
-    const chartSec = el("section", { class: "sec" }, el("h4", {}, "Whole run · click to open an episode"), ...this.chart.nodes);
+    const chartSec = el("section", { class: "sec" },
+      el("h4", {}, "Outcomes over the run"), ...this.chart.nodes);
 
-    const goto = el("input", { class: "input", placeholder: "Go to episode…", "aria-label": "Go to episode" });
+    // Hızlı atlama ve "bölüme git" tek satırda (karar 4d.3: 3+ seçenek açılır liste).
+    const jumpOptions = [["", "Jump to…"],
+      ...[["firstEscape", "First escape"], ["firstPickup", "First treasure pickup"], ["last", "Last episode"]]
+        .filter(([key]) => jumps[key] !== null)];
+    const jumpSelect = selectEl(jumpOptions, "", (key) => {
+      jumpSelect.value = "";
+      if (key) this.load(jumps[key]);
+    }, "Jump to an episode");
+    jumpSelect.classList.remove("wide");
+    jumpSelect.style.width = "104px";
+    const goto = el("input", { class: "input", placeholder: "Episode #", "aria-label": "Go to episode", style: "width:0;flex:1;min-width:70px" });
     goto.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
       const n = parseEpisodeInput(goto.value, this.history);
@@ -63,30 +74,25 @@ export class EpisodeViewer {
       goto.title = n === null ? `Enter a number from 0 to ${this.history.outcome.length - 1}` : "";
       if (n !== null) this.load(n);
     });
-    const jump = (label, n) => el("button", { class: "btn", disabled: n === null, onclick: () => this.load(n) }, label);
-    const jumpsRow = el("div", { class: "row" },
-      jump("First escape", jumps.firstEscape), jump("First treasure pickup", jumps.firstPickup), jump("Last episode", jumps.last), goto);
 
-    this.filterSeg = el("span", { class: "seg" }, ...OUTCOME_FILTERS.map((f) =>
-      el("button", { "data-filter": f, onclick: () => this.setFilter(f) }, OUTCOME_LABEL[f])));
+    this.filterSelect = selectEl(OUTCOME_FILTERS.map((f) => [f, OUTCOME_LABEL[f]]), this.filter, (f) => this.setFilter(f), "Show episodes");
+    this.filterSelect.classList.remove("wide");
     this.pager = el("span", { class: "pager" });
     this.listBody = el("tbody");
     this.listWrap = el("div", { class: "list-wrap" },
       el("table", { class: "list" },
         el("thead", {}, el("tr", {}, ...["#", "Outcome", "Return", "Steps", "ε"].map((h) => el("th", {}, h)))),
         this.listBody));
+    // Liste sıkışmasın diye süzgeç, atlama ve "bölüme git" tek satırda; sayfa düğmeleri başlıkta.
     const listSec = el("section", { class: "sec grow" },
-      el("h4", {}, "Episodes"), el("div", { class: "row", style: "margin-bottom:6px" }, this.filterSeg, this.pager), this.listWrap);
+      el("h4", {}, "Episodes", this.pager), el("div", { class: "row nowrap" }, this.filterSelect, jumpSelect, goto), this.listWrap);
 
-    this.statsEl = el("div", { class: "stats" });
+    this.stepEl = el("div");
+    this.guardEl = el("div");
     this.qEl = el("div");
-    this.guardEl = el("div", { class: "row", style: "margin-top:8px" });
-    this.decisionHeading = el("h4", {}, "Q(s, ·) for the next move");
-    const stateSec = el("section", { class: "sec" }, this.statsEl);
-    const qSec = el("section", { class: "sec" }, this.decisionHeading, this.qEl,
-      el("p", { class: "q-note" }, "Filled bar = chosen action · ★ = greedy best"), this.guardEl);
+    const thinking = moreSection("What the agent thinks", { open: true }, this.stepEl, this.guardEl, this.qEl);
 
-    side.append(chartSec, jumpsRow, listSec, stateSec, qSec);
+    side.append(chartSec, listSec, thinking);
     this.renderList();
   }
 
@@ -98,7 +104,7 @@ export class EpisodeViewer {
   }
 
   renderList() {
-    this.filterSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.filter === this.filter));
+    this.filterSelect.value = this.filter;
     const pages = pageCount(this.filtered.length);
     this.page = Math.min(this.page, pages - 1);
     this.pager.replaceChildren(
@@ -140,7 +146,7 @@ export class EpisodeViewer {
     this.app.setMaps(null);
     this.app.scene.clearFrame();
     this.app.decisionTag.hidden = true;
-    this.statsEl.replaceChildren();
+    this.stepEl.replaceChildren();
     this.guardEl.replaceChildren();
     this.qEl.replaceChildren(el("p", { class: "q-note" }, `Loading episode ${fmt.int(n)}…`));
     const plan = replayPlan(n, this.run.run.checkpoint_every);
@@ -181,9 +187,9 @@ export class EpisodeViewer {
     renderQPanel(this.qEl, decision, d.actions);
     renderGuard(this.guardEl, frame.guard, this.run.alarm_threshold);
     const last = k === d.frames.length - 1;
-    this.decisionHeading.textContent = last ? `Episode ended: ${d.outcome}` : "Q(s, ·) for the next move";
-    this.statsEl.replaceChildren(
-      ...[["episode", fmt.int(d.episode)], ["step", `${k} / ${d.steps}`], ["return", fmt.num(frame.total_reward)], ["ε", fmt.num(d.epsilon, 3)]]
-        .map(([label, value]) => el("div", {}, el("b", {}, value), el("span", {}, label))));
+    this.stepEl.replaceChildren(stepLine([
+      `episode ${fmt.int(d.episode)}`, last ? `ended: ${d.outcome}` : `step ${k} / ${d.steps}`,
+      `return ${fmt.num(frame.total_reward)}`, `ε ${fmt.num(d.epsilon, 3)}`,
+    ]));
   }
 }

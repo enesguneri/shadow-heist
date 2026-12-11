@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shadow Heist</title>
+  <script>
+    // Tema, sayfa çizilmeden önce konur (karar 4d.7): yoksa açık temada bir an koyu sayfa görünürdü.
+    // Aynı kural logic/theme.js'te (initialTheme) test edilir.
+    try {
+      const saved = localStorage.getItem("shadow-heist:theme");
+      const theme = saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = theme;
+    } catch { document.documentElement.dataset.theme = "dark"; }
+  </script>
   <link rel="stylesheet" href="styles/theme.css">
   <link rel="stylesheet" href="styles/app.css">
 </head>
@@ -11,15 +20,16 @@
   <header class="topbar">
     <span class="brand">Shadow Heist</span>
     <nav class="tabs" role="tablist" aria-label="Modes">
-      <button role="tab" data-mode="live">Live training</button>
-      <button role="tab" data-mode="viewer">Episode viewer</button>
-      <button role="tab" data-mode="trained">Trained agent</button>
-      <button role="tab" data-mode="human">Human</button>
+      <button role="tab" data-mode="live" title="Train a new agent and watch it learn">Train</button>
+      <button role="tab" data-mode="viewer" title="Replay any episode of a training run">Episodes</button>
+      <button role="tab" data-mode="trained" title="Watch the trained agent play">Watch</button>
+      <button role="tab" data-mode="human" title="Play the heist yourself">Play</button>
     </nav>
-    <label class="run-select">Run
-      <select id="run-select" aria-label="Training run"></select>
+    <span class="conn down" id="conn" hidden>disconnected</span>
+    <label class="run-select"><span>Run</span>
+      <select class="select" id="run-select" aria-label="Training run"></select>
     </label>
-    <span class="conn" id="conn">connecting…</span>
+    <button class="btn theme-btn" id="theme-btn" aria-label="Switch colour theme"></button>
   </header>
 
   <div class="banner" id="offline-banner" hidden>
@@ -33,14 +43,19 @@
       <span class="tag tag-decision" id="decision-tag" hidden></span>
       <span class="badge" id="asof-badge" hidden></span>
       <div class="layers" id="layers" hidden>
-        <span class="layers-label">Heatmap</span>
-        <span class="seg" id="heat-seg">
-          <button data-heat="off">Off</button><button data-heat="before">Before</button><button data-heat="after">After</button><button data-heat="auto">Auto</button>
-        </span>
-        <span class="layers-label">Arrows</span>
-        <span class="seg" id="arrow-seg">
-          <button data-arrows="off">Off</button><button data-arrows="on">On</button>
-        </span>
+        <div class="menu" id="heat-menu" role="menu" hidden>
+          <span class="menu-label">Colour the floor by the agent's value</span>
+          <button role="menuitemradio" data-heat="off">Off</button>
+          <button role="menuitemradio" data-heat="auto">Auto <span class="muted">· follows the episode</span></button>
+          <button role="menuitemradio" data-heat="before">Before the treasure</button>
+          <button role="menuitemradio" data-heat="after">After the treasure</button>
+          <label class="check menu-check"><input type="checkbox" id="arrows-check"> Show the best move as arrows</label>
+        </div>
+        <button class="btn menu-btn" id="heat-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="heat-menu"></button>
+      </div>
+      <div class="hint" id="play-hint" hidden>
+        <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Space</kbd> wait
+        <span class="muted">One key = one step. Like the agent, you slip sideways 5% of the time.</span>
       </div>
       <div class="legend" id="legend" hidden>
         <span>−200</span><i></i><span>+200</span>
@@ -54,18 +69,17 @@
   </main>
 
   <footer class="player" id="player">
-    <button class="icon" data-act="start" title="First step">⏮</button>
-    <button class="icon" data-act="prev" title="Previous step (←)">◀</button>
-    <button class="icon play" data-act="toggle" title="Play / pause (Space)">▶</button>
-    <button class="icon" data-act="next" title="Next step (→)">▶|</button>
-    <span class="seg speed" id="speed-seg">
-      <button data-speed="0.5">0.5×</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
-    </span>
+    <button class="icon play" data-act="toggle" title="Play / pause (Space)" aria-label="Play or pause">▶</button>
+    <button class="icon" data-act="prev" title="Previous step (←)" aria-label="Previous step">‹</button>
+    <button class="icon" data-act="next" title="Next step (→)" aria-label="Next step">›</button>
     <div class="timeline">
       <div class="markers" id="markers"></div>
       <input type="range" id="scrubber" min="0" max="0" value="0" aria-label="Step">
     </div>
     <span class="mono step-count" id="step-count">– / –</span>
+    <select class="select speed" id="speed-select" aria-label="Playback speed" title="Playback speed">
+      <option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+    </select>
   </footer>
 
   <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">

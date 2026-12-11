@@ -453,6 +453,11 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 > Kararlar (4c.1–4c.4) ve doğrulama: `docs/sprints/sprint-4c.md`.
 - Plana sonradan eklendi (Enes'in isteği): kodla çizilmiş karakterler, müze, yürüyüş ve bölüm sonu efektleri. Kurallar değişmedi.
 
+### 🎨 Sprint 4d — Sade Arayüz ve Açık Mod ✅ (11.12.2026)
+> Kararlar (4d.1–4d.7) ve doğrulama: `docs/sprints/sprint-4d.md`.
+- Plana sonradan eklendi (Enes'in isteği): sağ panel üç katmana indi, sekmeler Train · Episodes · Watch · Play oldu, açık tema
+  (Gün Işığı) eklendi. Yalnızca `web/` değişti.
+
 ### 📊 Sprint 5 — Deneyler, Analiz ve Dokümantasyon 🚧
 > Deneyler, grafikler ve README sonuçları ✅ (10.12.2026): `docs/sprints/sprint-5.md`. Kalan: rapor, sunum, demo GIF.
 - Hiperparametre taraması (α, γ, ε-decay), çoklu seed ortalaması ± std.

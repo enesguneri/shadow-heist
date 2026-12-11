@@ -2,9 +2,11 @@
 // Sprint 6b: "Random museum" ile hiçbir ajanın eğitimde görmediği yepyeni bir haritada da oynanabilir.
 
 import { api } from "../api.js";
-import { el, fmt, renderDecisionTag, renderGuard, renderQPanel } from "../hud/hud.js";
+import {
+  el, fmt, labelled, moreSection, renderDecisionTag, renderGuard, renderHeadline, renderQPanel, selectEl, stepLine,
+} from "../hud/hud.js";
 import { decisionAt } from "../logic/episode.js";
-import { addOutcome, evaluationRate, nextSeed, parseSeed, randomMuseumNumber, randomSeed } from "../logic/play.js";
+import { addOutcome, agentHeadline, nextSeed, parseSeed, randomMuseumNumber, randomSeed, sessionLine } from "../logic/play.js";
 
 const AGENTS = [
   ["q-learning", "Q-learning"],
@@ -13,7 +15,6 @@ const AGENTS = [
   ["random", "Random"],
 ];
 const MUSEUM_SIZES = [8, 12, 16];
-const AGENT_LABEL = Object.fromEntries(AGENTS);
 const AUTO_NEXT_DELAY_MS = 1200; // Sonuç görülsün diye bir sonraki bölümden önce kısa bekleme
 
 export class TrainedAgent {
@@ -55,51 +56,42 @@ export class TrainedAgent {
     clearTimeout(this.timer);
   }
 
+  /** Panel üç katman (karar 4d.1): seçimler → büyük sonuç ve gardiyan → açılır ayrıntılar. */
   renderPanel() {
-    this.agentSeg = el("span", { class: "seg" }, ...AGENTS.map(([key, label]) =>
-      el("button", { "data-agent": key, onclick: () => this.setAgent(key) }, label)));
-    const agentSec = el("section", { class: "sec" }, el("h4", {}, "Agent"), this.agentSeg);
-
-    this.seedInput = el("input", { class: "input", "aria-label": "Seed", style: "width:110px" });
-    this.seedInput.addEventListener("keydown", (e) => e.key === "Enter" && this.replayInput());
-    this.museumSeg = el("span", { class: "seg" },
-      el("button", { "data-museum": "own", onclick: () => this.setMuseum(null) }, "This run's map"),
-      ...MUSEUM_SIZES.map((size) => el("button", { "data-museum": String(size), onclick: () => this.newMuseum(size) }, `Random ${size}×${size}`)));
+    this.agentSelect = selectEl(AGENTS, this.agent, (agent) => this.setAgent(agent), "Agent");
+    this.museumSelect = selectEl([["own", "This run's map"], ...MUSEUM_SIZES.map((n) => [n, `New random museum · ${n}×${n}`])],
+      "own", (value) => (value === "own" ? this.setMuseum(null) : this.newMuseum(Number(value))), "Museum");
     this.museumNote = el("p", { class: "q-note" });
-    const museumSec = el("section", { class: "sec" }, el("h4", {}, "Museum"), this.museumSeg, this.museumNote);
-    const scenarioSec = el("section", { class: "sec" }, el("h4", {}, "Scenario"),
-      el("div", { class: "row" },
-        el("span", { class: "muted" }, "Seed"), this.seedInput,
-        el("button", { class: "btn", onclick: () => this.replayInput() }, "Replay this seed"),
-        el("button", { class: "btn", onclick: () => this.load(randomSeed()) }, "Random seed")),
-      el("p", { class: "q-note" }, "Same seed = same starting state. Later steps can differ between agents."));
+    const picks = el("section", { class: "sec" },
+      labelled("Agent", this.agentSelect), labelled("Museum", this.museumSelect), this.museumNote);
 
-    this.tallyHeading = el("h4");
-    this.tallyEl = el("div", { class: "stats" });
-    this.evalEl = el("p", { class: "q-note" });
-    const tallySec = el("section", { class: "sec" }, this.tallyHeading, this.tallyEl, this.evalEl);
+    this.headlineEl = el("div");
+    this.sessionEl = el("p", { class: "q-note" });
+    this.guardEl = el("div");
+    const result = el("section", { class: "sec headline" }, this.headlineEl, this.sessionEl, this.guardEl);
 
-    this.statsEl = el("div", { class: "stats" });
-    this.decisionHeading = el("h4", {}, "Q(s, ·) for the next move");
+    this.stepEl = el("div");
     this.qEl = el("div");
-    this.qNote = el("p", { class: "q-note" }, "Filled bar = chosen action · ★ = greedy best");
-    this.guardEl = el("div", { class: "row", style: "margin-top:8px" });
-    const stateSec = el("section", { class: "sec" }, this.statsEl);
-    const qSec = el("section", { class: "sec" }, this.decisionHeading, this.qEl, this.qNote, this.guardEl);
+    this.qNote = el("p", { class: "q-note" }, "Filled bar = chosen move · ★ = best move");
+    const thinking = moreSection("What the agent thinks", { open: true }, this.stepEl, this.qEl, this.qNote);
 
+    this.seedInput = el("input", { class: "input", "aria-label": "Seed", style: "width:100px" });
+    this.seedInput.addEventListener("keydown", (e) => e.key === "Enter" && this.replayInput());
     const auto = el("input", { type: "checkbox", id: "auto-next", checked: this.autoNext });
     auto.addEventListener("change", () => (this.autoNext = auto.checked));
-    const nextRow = el("div", { class: "row" },
-      (this.nextButton = el("button", { class: "btn primary", onclick: () => this.next() })),
-      el("label", { class: "check", for: "auto-next" }, auto, "auto-play next"));
+    const settings = moreSection("Seed and playback", {},
+      el("div", { class: "row" }, this.seedInput,
+        el("button", { class: "btn", onclick: () => this.replayInput() }, "Replay"),
+        el("button", { class: "btn", onclick: () => this.load(randomSeed()) }, "Random")),
+      el("p", { class: "q-note" }, "Same seed = same starting state, so agents can be compared. Later steps can differ."),
+      el("label", { class: "check", for: "auto-next" }, auto, "Play the next episode automatically"));
 
-    this.app.side.replaceChildren(agentSec, museumSec, scenarioSec, tallySec, stateSec, qSec, nextRow);
+    this.nextButton = el("button", { class: "btn primary block", onclick: () => this.next() });
+    this.app.side.replaceChildren(picks, result, thinking, settings, el("div", { class: "bottom" }, this.nextButton));
     this.seedInput.value = String(this.seed);
-    this.syncAgentSeg();
     this.syncMuseum();
   }
 
-  // ---------------------------------------------------------------- müze (Sprint 6b)
   newMuseum(size) {
     this.museumSize = size;
     this.setMuseum({ size, number: randomMuseumNumber() });
@@ -124,11 +116,12 @@ export class TrainedAgent {
   }
 
   syncMuseum() {
-    const active = this.museum ? String(this.museum.size) : "own";
-    this.museumSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.museum === active));
+    this.museumSelect.value = this.museum ? String(this.museum.size) : "own";
+    const qTableNote = this.agent === "q-learning" ? ` This Q-table only knows ${this.run?.run.level}; every cell here is new to it.` : "";
     this.museumNote.textContent = this.museum
-      ? `Museum #${fmt.int(this.museum.number)} was generated just now; no agent has trained on it. Switch agents to compare them here.`
-      : "Press a size to generate a museum that no agent has seen before.";
+      ? `Museum #${fmt.int(this.museum.number)} was generated just now; no agent has trained on it.${qTableNote}`
+      : "";
+    this.museumNote.hidden = !this.museum;
     this.nextButton.textContent = this.museum ? "New museum" : "Next episode";
   }
 
@@ -138,14 +131,10 @@ export class TrainedAgent {
     else this.load(nextSeed(this.seed));
   }
 
-  syncAgentSeg() {
-    this.agentSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.agent === this.agent));
-  }
-
   /** Ajan değişince aynı seed yeniden oynatılır: ajanlar aynı başlangıçla karşılaştırılır (karar 4.3). */
   setAgent(agent) {
     this.agent = agent;
-    this.syncAgentSeg();
+    this.syncMuseum();
     this.renderTally();
     this.load(this.seed);
   }
@@ -158,25 +147,13 @@ export class TrainedAgent {
   }
 
   renderTally() {
-    const t = this.tallies[this.agent] ?? {};
-    this.tallyHeading.textContent = `This session · ${AGENT_LABEL[this.agent]}`;
-    this.tallyEl.replaceChildren(
-      ...[["escaped", t.escaped ?? 0], ["detected", t.detected ?? 0], ["caught / timeout", (t.caught ?? 0) + (t.timeout ?? 0)]]
-        .map(([label, value]) => el("div", {}, el("b", {}, String(value)), el("span", {}, label))));
-    this.evalEl.textContent = this.evaluationText();
-  }
-
-  evaluationText() {
-    if (this.agent === "dqn") {
-      return this.dqn
-        ? `On ${this.dqn.maps} museums it never saw in training (12×12): ${Math.round(this.dqn.unseen_success * 100)}% escape over ${fmt.int(this.dqn.episodes)} episodes.`
-        : "The DQN agent has not been trained yet: python -m shadow_heist.cli.experiments run generalization";
-    }
-    if (this.museum) return this.agent === "q-learning" ? `This Q-table only knows ${this.run.run.level}; every cell here is new to it.` : "";
-    const rate = evaluationRate(this.evaluation, this.agent);
-    return rate
-      ? `Evaluation for this run: ${rate} escape over ${fmt.int(this.evaluation.reports[0].episodes)} greedy episodes.`
-      : `No saved evaluation for this run. Create it with: python -m shadow_heist.cli.evaluate --run ${this.run.run.id}`;
+    const tally = this.tallies[this.agent] ?? {};
+    renderHeadline(this.headlineEl, agentHeadline({
+      agent: this.agent, evaluation: this.evaluation, dqn: this.dqn, museum: this.museum, tally, runId: this.run.run.id,
+    }));
+    // Yeni müzede büyük sonuç zaten bu oturumun oranı: aynı bilgi ikinci kez yazılmaz.
+    this.sessionEl.textContent = this.museum ? "" : sessionLine(tally);
+    this.sessionEl.hidden = !this.sessionEl.textContent;
   }
 
   async load(seed) {
@@ -195,7 +172,8 @@ export class TrainedAgent {
       this.app.player.clear();
       this.app.scene.clearFrame();
       this.app.decisionTag.hidden = true;
-      this.qEl.replaceChildren(el("p", { class: "q-note" }, `Seed ${seed} could not be played.`));
+      this.stepEl.replaceChildren();
+      this.qEl.replaceChildren(el("p", { class: "q-note" }, `Seed ${seed} could not be played. Try another seed.`));
       this.app.showError(`Could not play seed ${fmt.int(seed)}`, error.message);
       return;
     }
@@ -228,8 +206,10 @@ export class TrainedAgent {
 
     const last = k === d.frames.length - 1;
     if (last) this.count(d);
-    this.decisionHeading.textContent = last ? `Episode ended: ${d.outcome}` : hasQ ? "Q(s, ·) for the next move" : "Next move";
-    this.qNote.hidden = !hasQ;
+    this.stepEl.replaceChildren(stepLine([
+      last ? `ended: ${d.outcome}` : `step ${k} / ${d.steps}`, `return ${fmt.num(frame.total_reward)}`, `seed ${fmt.int(d.seed)}`,
+    ]));
+    this.qNote.hidden = !hasQ || last;
     if (hasQ) {
       renderQPanel(this.qEl, decision, d.actions);
     } else {
@@ -238,9 +218,6 @@ export class TrainedAgent {
       this.qEl.replaceChildren(el("p", { class: "q-note" },
         `This agent has no Q-values.${next ? ` It moves ${next.action}.` : ""}`));
     }
-    this.statsEl.replaceChildren(
-      ...[["seed", fmt.int(d.seed)], ["step", `${k} / ${d.steps}`], ["return", fmt.num(frame.total_reward)], ["ε", "0 (greedy)"]]
-        .map(([label, value]) => el("div", {}, el("b", {}, value), el("span", {}, label))));
   }
 
   /** Bölüm sonu ilk kez gösterildiğinde sayaca eklenir (aynı ajan + seed bir kez sayılır). */

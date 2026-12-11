@@ -73,3 +73,39 @@ export function resultSummary(frames, outcome) {
     spotted,
   };
 }
+
+/**
+ * Watch sekmesinin büyük sonucu (karar 4d.1): ajanın beklenen kaçış oranı ve ne olduğu.
+ * DQN için görmediği müzelerdeki oran; yeni bir müzede (değerlendirme olmadığı için) bu oturumun oranı;
+ * eğitimin kendi haritasında kayıtlı değerlendirme. `hint`: sonuç yoksa nasıl oluşturulacağı.
+ */
+export function agentHeadline({ agent, evaluation, dqn, museum, tally = {}, runId }) {
+  if (agent === "dqn") {
+    if (!dqn) {
+      return { value: "–", caption: "The DQN agent has not been trained yet.", hint: "python -m shadow_heist.cli.experiments run generalization" };
+    }
+    return {
+      value: `${Math.round(dqn.unseen_success * 100)}%`,
+      caption: `escaped on ${dqn.maps} museums it never saw in training (12×12)`,
+      hint: null,
+    };
+  }
+  if (museum) {
+    const escaped = tally.escaped ?? 0;
+    const total = tallyTotal(tally);
+    return {
+      value: rateText(escaped, total),
+      caption: total === 0 ? "No new museums played yet" : `escaped in ${total} new ${total === 1 ? "museum" : "museums"} this session`,
+      hint: null,
+    };
+  }
+  const rate = evaluationRate(evaluation, agent);
+  if (!rate) return { value: "–", caption: "No saved evaluation for this run.", hint: `python -m shadow_heist.cli.evaluate --run ${runId}` };
+  return { value: rate, caption: `escaped in ${evaluation.reports[0].episodes.toLocaleString("en-US")} test episodes`, hint: null };
+}
+
+/** "This session: 2 of 3 escaped" (oturumda henüz bölüm yoksa boş metin). */
+export function sessionLine(tally) {
+  const total = tallyTotal(tally);
+  return total === 0 ? "" : `This session: ${tally.escaped ?? 0} of ${total} escaped`;
+}

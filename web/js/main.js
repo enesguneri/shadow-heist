@@ -3,6 +3,7 @@
 import { ApiError, api } from "./api.js";
 import { el, fmt } from "./hud/hud.js";
 import { phaseFor } from "./logic/episode.js";
+import { otherTheme, themeButtonLabel } from "./logic/theme.js";
 import { HumanMode } from "./modes/human.js";
 import { LiveTraining } from "./modes/live.js";
 import { TrainedAgent } from "./modes/trained.js";
@@ -171,21 +172,53 @@ let current = null; // { detail, history }
 let pendingEpisode = null;
 
 $("#modal-ok").addEventListener("click", () => ($("#modal").hidden = true));
-document.querySelectorAll("#heat-seg button").forEach((b) => b.addEventListener("click", () => {
+
+// Isı haritası menüsü (karar 4d.4): faz seçimi ve oklar tek düğmenin arkasında.
+const HEAT_LABEL = { off: "Off", auto: "Auto", before: "Before treasure", after: "After treasure" };
+const heatMenu = $("#heat-menu");
+const heatButton = $("#heat-btn");
+function setHeatMenu(open) {
+  heatMenu.hidden = !open;
+  heatButton.setAttribute("aria-expanded", String(open));
+}
+heatButton.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setHeatMenu(heatMenu.hidden);
+});
+heatMenu.addEventListener("click", (e) => e.stopPropagation()); // Menü içine tıklamak menüyü kapatmasın
+document.addEventListener("click", () => setHeatMenu(false));
+document.addEventListener("keydown", (e) => e.key === "Escape" && setHeatMenu(false));
+heatMenu.querySelectorAll("[data-heat]").forEach((b) => b.addEventListener("click", () => {
   app.heatModes[currentMode] = b.dataset.heat;
   syncSegs();
   app.refreshHeat(app.frame);
+  setHeatMenu(false);
 }));
-document.querySelectorAll("#arrow-seg button").forEach((b) => b.addEventListener("click", () => {
-  app.arrows = b.dataset.arrows === "on";
+$("#arrows-check").addEventListener("change", (e) => {
+  app.arrows = e.target.checked;
   syncSegs();
   app.refreshHeat(app.frame);
-}));
+});
 function syncSegs() {
-  document.querySelectorAll("#heat-seg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.heat === app.heatMode));
-  document.querySelectorAll("#arrow-seg button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.arrows === "on") === app.arrows));
+  heatMenu.querySelectorAll("[data-heat]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.heat === app.heatMode)));
+  $("#arrows-check").checked = app.arrows;
+  heatButton.textContent = `Heatmap: ${HEAT_LABEL[app.heatMode]}${app.arrows && app.heatMode !== "off" ? " + arrows" : ""} ▾`;
 }
 syncSegs();
+
+// Tema (karar 4d.7). İlk tema index.html'deki küçük betikle sayfa çizilmeden konur; burada yalnızca değiştirilir.
+const themeButton = $("#theme-btn");
+function syncTheme() {
+  themeButton.textContent = themeButtonLabel(document.documentElement.dataset.theme);
+}
+themeButton.addEventListener("click", () => {
+  const theme = otherTheme(document.documentElement.dataset.theme);
+  document.documentElement.dataset.theme = theme;
+  store.set("theme", theme);
+  syncTheme();
+  app.scene.setTheme(); // 3D sahne renklerini CSS'ten okur: müze yeni renklerle yeniden kurulur
+});
+syncTheme();
 
 // Klavye (yazı kutusundayken ve bir pencere açıkken değil): Human modunda tuşlar hamledir;
 // oynatma çubuğu olan modlarda Space oynat/duraklat, ← → bir kare.
@@ -220,7 +253,9 @@ function showMode() {
   app.player.clear();
   app.player.onEnd = null;
   app.setMaps(null);
+  setHeatMenu(false);
   document.body.classList.toggle("no-player", currentMode === "human"); // Karar 6.3
+  $("#play-hint").hidden = currentMode !== "human"; // Karar 4d.5: tuş açıklaması sahnenin köşesinde
   const failed = (error) => app.showError("Could not open this mode", error.message);
   // Live training bitmiş bir eğitime ihtiyaç duymaz: ilk eğitim de buradan başlatılır.
   if (currentMode === "live") return modes.live.open().catch(failed);
@@ -233,10 +268,10 @@ function showEmpty() {
   // Ekran 8a: hiç bitmiş eğitim yok.
   app.player.clear();
   app.setMaps(null);
-  app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, "Episodes"), el("p", {}, "Nothing to list yet.")));
+  app.side.replaceChildren(el("section", { class: "sec placeholder" }, el("b", {}, "Nothing here yet"), el("p", {}, "This tab shows a finished training run.")));
   app.overlay(el("div", { class: "box" },
     el("b", {}, "No trained runs found"),
-    el("p", { class: "muted" }, "This mode needs a finished training run in models/. Start one in the Live training tab, or from a terminal:"),
+    el("p", { class: "muted" }, "This tab needs a finished training run in models/. Start one in the Train tab, or from a terminal:"),
     el("code", {}, "python -m shadow_heist.cli.train --level level_02 --episodes 50000"),
     el("p", { class: "muted" }, "Then reload this page.")));
 }
@@ -300,8 +335,7 @@ async function checkConnection() {
     online = ok;
     $("#offline-banner").hidden = ok;
     document.body.classList.toggle("offline", !ok);
-    $("#conn").textContent = ok ? "connected" : "disconnected";
-    $("#conn").className = `conn ${ok ? "ok" : "down"}`;
+    $("#conn").hidden = ok; // Bağlantı yalnızca koptuğunda söylenir
   }
 }
 setInterval(checkConnection, 2000);
