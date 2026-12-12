@@ -21,6 +21,7 @@ sahnenin altında ısı haritası çubuğu, altta dokuz kontrollü oynatma çubu
 | 4d.5 | **Oynatma çubuğu:** oynat, ◀ ▶, olay işaretli zaman çizgisi, hız menüsü. "Başa dön" düğmesi kalkar (zaman çizgisini başa çekmek aynı işi görür). Play'deki tuş açıklaması sahnenin köşesine geçer. |
 | 4d.6 | **Açık palet: A · Gün Işığı** (mavi duvarlar, açık mermer zemin). Gölge halıları iki temada da çivit: aynı renk aynı anlamı taşır. B · Yeşil Galeri'nin bordo halıları "yakalandı" kırmızısına fazla yakındı. |
 | 4d.7 | **Varsayılan tema:** ilk açılışta bilgisayarın ayarı, sonra seçilen tema hatırlanır. Sunumda açık mod önerilir (projeksiyonda siyah griye döner). |
+| 4d.8 | **Watch'ta otomatik oynatma kapalı başlar** (12.12.2026'da sonradan eklendi): bölüm bitince durur, sıradaki *Next episode* ile gelir. "Seed and playback" bölümündeki kutuyla açılabilir. Karar 4.1'deki "arka arkaya otomatik" davranışın yerini alır. |
 
 Görüş alanı açık zeminde seçilsin diye açık temada daha koyu turuncu (`#F29A0C`) ve daha opak (0,62) çizilir.
 Isı haritasının renkleri iki temada aynıdır (lejantla birebir aynı kalsın diye, karar 4b.2).

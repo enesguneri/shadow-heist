@@ -24,7 +24,7 @@ export class TrainedAgent {
     this.seed = 42;
     this.museum = null; // { size, number } ya da null: seçili eğitimin kendi haritası
     this.museumSize = 12;
-    this.autoNext = true;
+    this.autoNext = false; // Karar 4d.8: bölüm bitince durur; sıradaki "Next episode" ile gelir
     this.runChanged();
   }
 
