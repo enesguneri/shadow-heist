@@ -1,7 +1,7 @@
 # Sprint 4e — Aşamaları Karşılaştırma ve Gerçekçi Görünüm
 
 > **Tarih:** 12.12.2026
-> **Durum:** ✅ Tamamlandı (Enes'in görsel onayı bekleniyor, karar 4e.8)
+> **Durum:** ✅ Tamamlandı (Enes görünümü 13.12.2026'da onayladı, karar 4e.8)
 > **Çıkış noktası:** Enes'in istekleri: "evrim ekranını Episodes'a ekleyelim" ve "haritanın görüntüsünü ve karakterleri biraz daha
 > gerçekçi yapabilir miyiz? görüntüleri gerekirse antigravity cli ile üret"
 > **Rapordaki yeri:** Uygulama → Görselleştirme; Sonuçlar → öğrenmenin aşamaları
