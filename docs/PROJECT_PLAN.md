@@ -458,6 +458,12 @@ Her sprint bağımsız test edilebilir; bir sprint **onaylanmadan** diğerine ge
 - Plana sonradan eklendi (Enes'in isteği): sağ panel üç katmana indi, sekmeler Train · Episodes · Watch · Play oldu, açık tema
   (Gün Işığı) eklendi. Yalnızca `web/` değişti.
 
+### 🎨 Sprint 4e — Aşamaları Karşılaştırma ve Gerçekçi Görünüm ✅ (12.12.2026)
+> Kararlar (4e.1–4e.8) ve doğrulama: `docs/sprints/sprint-4e.md`.
+- Plana sonradan eklendi (Enes'in isteği): Episodes'ta eğitimin dört anını yan yana oynatan *Compare training stages*
+  görünümü (`POST /api/play` + `episode`, `GET /api/runs/{id}/stages`); Antigravity CLI ile üretilen zemin, duvar, kumaş
+  dokuları ve tablolar; karakterlerde temas gölgesi ve daha gerçekçi baş oranı.
+
 ### 📊 Sprint 5 — Deneyler, Analiz ve Dokümantasyon 🚧
 > Deneyler, grafikler ve README sonuçları ✅ (10.12.2026): `docs/sprints/sprint-5.md`. Kalan: rapor, sunum, demo GIF.
 - Hiperparametre taraması (α, γ, ε-decay), çoklu seed ortalaması ± std.

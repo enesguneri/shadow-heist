@@ -73,6 +73,7 @@ from shadow_heist.server.protocol import (
     RunDetail,
     RunSummary,
     SpeedRequest,
+    StagesView,
 )
 from shadow_heist.server.runs import (
     ACTION_NAMES,
@@ -200,6 +201,19 @@ def create_app(
             maps=maps,
         )
 
+    @app.get("/api/runs/{run_id}/stages")
+    def run_stages(run_id: str) -> StagesView:
+        """Compare stages (Sprint 4e): eğitimin dört anındaki ajanın test sonuçları."""
+        try:
+            return repo.stages(run_id)
+        except (RunNotFound, RunIncomplete) as error:
+            raise not_found(error) from error
+        except (OSError, zipfile.BadZipFile) as error:
+            raise HTTPException(
+                status_code=500,
+                detail="A checkpoint needed for the stages is missing or unreadable.",
+            ) from error
+
     @app.get("/api/runs/{run_id}/evaluation")
     def run_evaluation(run_id: str) -> EvaluationView:
         try:
@@ -216,9 +230,21 @@ def create_app(
             raise not_found(error) from error
         museum_map = museum(request.museum.size, request.museum.number) if request.museum else None
         try:
-            result = play(run, request.agent, request.seed, models_dir / DQN_WEIGHTS, museum_map)
-        except DqnMissing as error:
+            stage = (
+                None
+                if request.episode is None
+                else repo.stage_agent(run, request.episode, request.seed)
+            )
+            result = play(
+                run, request.agent, request.seed, models_dir / DQN_WEIGHTS, museum_map, stage
+            )
+        except (DqnMissing, EpisodeNotFound) as error:
             raise not_found(error) from error
+        except (OSError, zipfile.BadZipFile) as error:
+            raise HTTPException(
+                status_code=500,
+                detail=f"The checkpoint for episode {request.episode} is missing or unreadable.",
+            ) from error
         return PlayView(
             run=run.id,
             agent=request.agent,
@@ -231,6 +257,7 @@ def create_app(
             frames=[frame_view(f) for f in result.frames],
             museum=request.museum,
             map=map_view(museum_map) if museum_map else None,
+            episode=request.episode,
         )
 
     @app.get("/api/dqn")

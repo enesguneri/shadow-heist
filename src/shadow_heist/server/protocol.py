@@ -8,7 +8,7 @@ bağımlı kalmaz.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 Cell = tuple[int, int]
 
@@ -150,6 +150,14 @@ class PlayRequest(BaseModel):
     agent: AgentName
     seed: Seed
     museum: MuseumRef | None = None  # Verilirse eğitimin haritası yerine bu müzede oynanır
+    # Sprint 4e: verilirse Q-learning, son tablo yerine bu bölümün kontrol noktasıyla oynar.
+    episode: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _episode_needs_q_learning(self) -> "PlayRequest":
+        if self.episode is not None and (self.agent != "q-learning" or self.museum is not None):
+            raise ValueError("episode is only valid for the q-learning agent on the run's own map")
+        return self
 
 
 class PlayView(BaseModel):
@@ -166,6 +174,24 @@ class PlayView(BaseModel):
     frames: list[FrameView]  # Q-learning ve DQN dışındaki ajanlarda q_values boştur
     museum: MuseumRef | None = None
     map: MapView | None = None  # Yalnızca müzede oynandıysa (eğitimin haritası zaten bilinir)
+    episode: int | None = None  # Kontrol noktasıyla oynandıysa o bölüm
+
+
+class StageRow(BaseModel):
+    """Eğitimin bir anındaki ajanın keşifsiz test sonuçları (Sprint 4e)."""
+
+    episode: int  # Bu bölüm başlamadan önceki Q-tablosu; son aşamada eğitimin sonu
+    final: bool
+    success_rate: float
+    treasure_rate: float
+    detection_rate: float
+    timeout_rate: float
+
+
+class StagesView(BaseModel):
+    episodes: int  # Aşama başına test bölümü
+    seed: int  # İlk test bölümünün tohumu; i. bölüm seed + i
+    stages: list[StageRow]
 
 
 class AdviceView(BaseModel):

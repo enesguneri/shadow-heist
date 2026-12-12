@@ -13,6 +13,7 @@ from pathlib import Path
 from shadow_heist.agents.q_learning_agent import QLearningAgent
 from shadow_heist.env.actions import Action
 from shadow_heist.env.grid_map import GridMap, Tile, load_level
+from shadow_heist.env.stealth_env import StealthEnv
 from shadow_heist.server.protocol import (
     AgentMaps,
     EvaluationRow,
@@ -24,9 +25,12 @@ from shadow_heist.server.protocol import (
     PhaseMap,
     RunDetail,
     RunSummary,
+    StageRow,
+    StagesView,
 )
-from shadow_heist.training.checkpoints import CheckpointStore
+from shadow_heist.training.checkpoints import CheckpointStore, load_checkpoint
 from shadow_heist.training.episode_log import load_history
+from shadow_heist.training.evaluator import EVAL_SEED, evaluate
 from shadow_heist.training.recorder import Frame
 from shadow_heist.training.replay import replay_episode
 from shadow_heist.training.run_files import RunFiles, RunInfo
@@ -36,6 +40,8 @@ from shadow_heist.training.value_map import cell_counts, policy_map, value_map
 # Klasör adı yalnızca bu karakterlerden oluşabilir; "../" gibi yollar baştan reddedilir.
 _RUN_ID = re.compile(r"^[A-Za-z0-9_\-]+$")
 ACTION_NAMES = [a.name for a in Action]
+STAGE_FRACTIONS = (0.0, 0.1, 0.3)  # Karar 4e.2: başlangıç, %10, %30 (son aşama eğitimin sonu)
+STAGE_EPISODES = 100  # Karar 4e.4: aşama başına test bölümü
 
 
 class RunNotFound(LookupError):
@@ -152,9 +158,19 @@ def history_view(history: list[EpisodeRecord]) -> HistoryView:
 
 
 # ------------------------------------------------------------------ depo
+def stage_episodes(episodes: int, every: int) -> list[int]:
+    """Karşılaştırılacak aşamalar (karar 4e.2): kontrol noktası aralığına yuvarlanır.
+
+    50.000 bölüm, 250 aralık → [0, 5000, 15000, 50000]. Kısa eğitimde çakışanlar bir kez yer alır.
+    """
+    points = [round(episodes * f / every) * every for f in STAGE_FRACTIONS]
+    return sorted({p for p in points if p < episodes} | {episodes})
+
+
 class RunRepository:
     def __init__(self, models_dir: Path) -> None:
         self.models_dir = models_dir
+        self._stages: dict[tuple[str, int], StagesView] = {}
 
     def list_runs(self) -> list[Run]:
         if not self.models_dir.is_dir():
@@ -220,6 +236,45 @@ class RunRepository:
             before_record=lambda agent: captured.append(agent_maps(agent, run.grid)),
         )
         return recorded.record, [frame_view(f) for f in recorded.frames], captured[0]
+
+    def stage_agent(self, run: Run, episode: int, seed: int | None = None) -> QLearningAgent:
+        """Bölüm `episode` başlamadan önceki Q-tablosuyla, keşfi kapalı ajan.
+
+        `episode` eğitimin sonuysa son tablo (`q_final.npz`), değilse o bölümün kontrol noktası.
+        """
+        done, every = run.info.episodes_done, run.info.checkpoint_every
+        if episode == done:
+            return QLearningAgent.load(run.files.model_path, seed=seed)
+        if not 0 <= episode < done or episode % every:
+            raise EpisodeNotFound(episode)
+        store = CheckpointStore(every, run.files.checkpoint_dir)
+        checkpoint = load_checkpoint(store.path_for(episode))
+        agent = QLearningAgent(run.info.train.alpha, run.info.train.gamma, epsilon=0.0, seed=seed)
+        agent.q_table = {state: values.copy() for state, values in checkpoint.q_table.items()}
+        return agent
+
+    def stages(self, run_id: str) -> StagesView:
+        """Her aşamada 100 keşifsiz test bölümü (karar 4e.4); eğitim değişene kadar saklanır."""
+        run = self.require_complete(run_id)
+        key = (run_id, run.files.model_path.stat().st_mtime_ns)
+        if key not in self._stages:
+            rows = []
+            for episode in stage_episodes(run.info.episodes_done, run.info.checkpoint_every):
+                env = StealthEnv(run.grid, run.info.env_config)
+                # Ajanın üreteci de sabit: eşitlikte seçim hep aynı olsun (evaluate gibi).
+                report = evaluate(env, self.stage_agent(run, episode, seed=0), STAGE_EPISODES)
+                rows.append(
+                    StageRow(
+                        episode=episode,
+                        final=episode == run.info.episodes_done,
+                        success_rate=report.success_rate,
+                        treasure_rate=report.treasure_rate,
+                        detection_rate=report.detection_rate,
+                        timeout_rate=report.timeout_rate,
+                    )
+                )
+            self._stages[key] = StagesView(episodes=STAGE_EPISODES, seed=EVAL_SEED, stages=rows)
+        return self._stages[key]
 
     def evaluation(self, run_id: str) -> EvaluationView:
         run = self.require_complete(run_id)

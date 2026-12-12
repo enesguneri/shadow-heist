@@ -74,14 +74,22 @@ def make_agent(name: str, run: Run, seed: int, grid: GridMap, dqn_path: Path) ->
 
 
 def play(
-    run: Run, agent_name: str, seed: int, dqn_path: Path, grid: GridMap | None = None
+    run: Run,
+    agent_name: str,
+    seed: int,
+    dqn_path: Path,
+    grid: GridMap | None = None,
+    agent: Agent | None = None,
 ) -> RecordedPlay:
     """Seçilen ajanı `seed` tohumlu bir bölümde keşif kapalıyken oynatır (karar 4.1, 4.3).
 
     `grid` verilirse eğitimin haritası yerine o haritada, standart kurallarla oynanır.
+    `agent` verilirse adı yerine o ajan oynar (Sprint 4e: eğitimin bir anındaki Q-tablosu).
     """
     env = StealthEnv(run.grid, run.info.env_config) if grid is None else StealthEnv(grid)
-    return record_play(env, make_agent(agent_name, run, seed, env.grid_map, dqn_path), seed)
+    if agent is None:
+        agent = make_agent(agent_name, run, seed, env.grid_map, dqn_path)
+    return record_play(env, agent, seed)
 
 
 def advice(agent: QLearningAgent, observation: Observation) -> AdviceView:

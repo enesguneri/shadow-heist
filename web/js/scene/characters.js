@@ -1,11 +1,25 @@
 // Hırsız ve gardiyan: kodla kurulan low-poly figürler (hazır model dosyası yok). Kuzeye (−Z) bakarlar.
 // Her figür { body, legs, arms } döndürür; yürüyüş ve duruş bu parçalar döndürülerek yapılır.
+// 4e: kıyafetlerde kumaş dokusu, boyun, burun ve kulak; baş gövdeye göre biraz küçüldü (daha gerçekçi oran).
 
 import * as THREE from "../../vendor/three/three.module.js";
-import { addMesh, beamMaterial, canvasTexture, standard } from "./parts.js";
+import { addMesh, beamMaterial, canvasTexture, sharedTexture, standard } from "./parts.js";
 
 const INK = "#14171D";
 const GOLD = "#F2C14E";
+const HEAD_SCALE = 0.88; // 4e: baş, gövdeye göre biraz küçük
+
+/** Kumaş: gri dokuyla çarpılan renk (karar 4e.8). */
+function cloth(color, options = {}) {
+  return standard(color, { map: sharedTexture("weave.jpg"), roughness: 0.92, ...options });
+}
+
+/** Boyun, burun ve kulaklar: başın yüz tarafı −Z. */
+function face(head, skin, neckY) {
+  addMesh(head.parent, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 16), skin, 0, neckY, 0);
+  addMesh(head, new THREE.SphereGeometry(0.03, 12, 10), skin, 0, -0.035, -0.18).scale.set(0.9, 1, 1.1);
+  for (const x of [-0.18, 0.18]) addMesh(head, new THREE.SphereGeometry(0.04, 12, 10), skin, x, -0.01, 0).scale.set(0.45, 1, 0.8);
+}
 
 /** Kol ya da bacak: ucundan (omuz, kalça) dönen bir grup; altında el ya da ayakkabı. */
 function limb(parent, x, y, radius, length, material, tipMaterial) {
@@ -29,20 +43,22 @@ function torso(parent, profile, materials) {
 
 export function makeThief() {
   const body = new THREE.Group();
-  const dark = standard("#262B36");
-  const sage = standard("#7FCBB0");
-  const skin = standard("#E3B48F");
+  const dark = cloth("#262B36");
+  const sage = cloth("#7FCBB0");
+  const skin = standard("#E3B48F", { roughness: 0.6 });
   const ink = standard(INK);
   const legs = [-0.085, 0.085].map((x) => limb(body, x, 0.31, 0.07, 0.14, dark, ink));
   // Çizgili kazak
-  torso(body, [[0.165, 0.29], [0.19, 0.36], [0.195, 0.43], [0.185, 0.5], [0.165, 0.57], [0.12, 0.63]], [sage, standard("#F0EBDD")]);
+  torso(body, [[0.165, 0.29], [0.19, 0.36], [0.195, 0.43], [0.185, 0.5], [0.165, 0.57], [0.12, 0.63]], [sage, cloth("#F0EBDD")]);
   addMesh(body, new THREE.CylinderGeometry(0.168, 0.15, 0.06, 24), dark, 0, 0.27, 0);
   const arms = [-0.22, 0.22].map((x) => limb(body, x, 0.57, 0.055, 0.15, sage, skin));
 
   const head = new THREE.Group();
-  head.position.y = 0.79;
+  head.position.y = 0.77;
+  head.scale.setScalar(HEAD_SCALE);
   body.add(head);
   addMesh(head, new THREE.SphereGeometry(0.185, 28, 20), skin);
+  face(head, skin, 0.645);
   addMesh(head, new THREE.SphereGeometry(0.19, 28, 10, 0, Math.PI * 2, 1.28, 0.5), ink); // maske
   const white = standard("#FFFFFF", { emissive: "#FFFFFF", emissiveIntensity: 0.35 });
   for (const x of [-0.068, 0.068]) {
@@ -57,19 +73,19 @@ export function makeThief() {
   const sack = new THREE.Group();
   sack.position.set(0.02, 0.5, 0.23);
   body.add(sack);
-  const cloth = standard("#A97C4C", { roughness: 1 });
-  addMesh(sack, new THREE.SphereGeometry(0.18, 16, 14), cloth).scale.set(1, 1.08, 0.85);
-  addMesh(sack, new THREE.ConeGeometry(0.075, 0.12, 12), cloth, 0, 0.22, -0.02).rotation.x = Math.PI;
+  const burlap = cloth("#A97C4C", { roughness: 1 });
+  addMesh(sack, new THREE.SphereGeometry(0.18, 16, 14), burlap).scale.set(1, 1.08, 0.85);
+  addMesh(sack, new THREE.ConeGeometry(0.075, 0.12, 12), burlap, 0, 0.22, -0.02).rotation.x = Math.PI;
   addMesh(sack, new THREE.TorusGeometry(0.05, 0.014, 8, 16), standard(GOLD), 0, 0.175, -0.02).rotation.x = Math.PI / 2;
   return { body, legs, arms, sack };
 }
 
 export function makeGuard() {
   const body = new THREE.Group();
-  const navy = standard("#22315C");
-  const blue = standard("#4A72D8");
+  const navy = cloth("#22315C");
+  const blue = cloth("#4A72D8");
   const ink = standard("#161B27");
-  const skin = standard("#D9A27C");
+  const skin = standard("#D9A27C", { roughness: 0.6 });
   const gold = standard(GOLD, { metalness: 0.4, roughness: 0.4 });
   const legs = [-0.095, 0.095].map((x) => limb(body, x, 0.36, 0.08, 0.17, navy, ink));
   torso(body, [[0.17, 0.34], [0.2, 0.42], [0.225, 0.58], [0.21, 0.66], [0.13, 0.72]], [blue]);
@@ -81,9 +97,11 @@ export function makeGuard() {
   const arms = [-0.25, 0.25].map((x) => limb(body, x, 0.65, 0.06, 0.17, blue, skin));
 
   const head = new THREE.Group();
-  head.position.y = 0.88;
+  head.position.y = 0.86;
+  head.scale.setScalar(HEAD_SCALE);
   body.add(head);
   addMesh(head, new THREE.SphereGeometry(0.18, 28, 20), skin);
+  face(head, skin, 0.735);
   for (const x of [-0.065, 0.065]) addMesh(head, new THREE.SphereGeometry(0.022, 10, 8), ink, x, 0.01, -0.172);
   addMesh(head, new THREE.CapsuleGeometry(0.022, 0.1, 4, 8), standard("#4B3222"), 0, -0.065, -0.172).rotation.z = Math.PI / 2; // bıyık
   addMesh(head, new THREE.CylinderGeometry(0.19, 0.182, 0.07, 28), ink, 0, 0.095, 0); // şapka

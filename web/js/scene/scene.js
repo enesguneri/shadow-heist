@@ -23,7 +23,7 @@ const FLOOR_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_TOP);
 const GLOW_PERIOD_MS = 900;
 const EFFECT_MS = 1100; // Bölüm sonu efektinin süresi
 // Zeminin üstündeki katmanlar, alttan üste. Halılar ve paspas da (en çok 0.06) bunların altında kalır.
-const LAYER = { heat: 0.066, hatch: 0.07, vision: 0.074, arrow: 0.082, glow: 0.086, ring: 0.09 };
+const LAYER = { blob: 0.062, heat: 0.066, hatch: 0.07, vision: 0.074, arrow: 0.082, glow: 0.086, ring: 0.09 };
 // Işık (karar 4b.3): tek düzey, aydınlık. Projeksiyon koyu tonları griye çeker; kaba bir taklitte koyu sahnede gölge
 // hücreleri zeminle karıştı. Gölge hücresi oyunun bir bilgisi olduğu için sahne aydınlık tutuldu.
 const SKY_LIGHT = 1.5;
@@ -61,6 +61,26 @@ function hatchTexture() {
   return texture;
 }
 
+/** 4e: karakterin altındaki yumuşak temas gölgesi. Güneşin gölgesine ek olarak figürü zemine oturtur. */
+function contactShadow() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, "rgba(0, 0, 0, 0.42)");
+  gradient.addColorStop(0.6, "rgba(0, 0, 0, 0.18)");
+  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+  );
+  mesh.position.y = LAYER.blob;
+  return mesh;
+}
+
 function arrowGeometry() {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0.3);
@@ -92,9 +112,11 @@ function glowTexture() {
 }
 
 export class Scene {
-  constructor(container, { onHoverCell } = {}) {
+  /** `bottomRoom`: kaidenin altında bırakılan pay; tek sahnede düğme çubuğu için, karşılaştırmada küçük (4e). */
+  constructor(container, { onHoverCell, bottomRoom = 1.4 } = {}) {
     this.container = container;
     this.onHoverCell = onHoverCell;
+    this.bottomRoom = bottomRoom;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -123,7 +145,12 @@ export class Scene {
     const canvas = this.renderer.domElement;
     canvas.addEventListener("pointermove", (e) => this.hover(e));
     canvas.addEventListener("pointerleave", () => this.onHoverCell?.(null));
-    this.renderer.setAnimationLoop(() => this.tick(performance.now()));
+    this.setActive(true);
+  }
+
+  /** Görünmeyen sahne çizilmesin (Sprint 4e: karşılaştırmada beş sahne aynı sayfada). */
+  setActive(active) {
+    this.renderer.setAnimationLoop(active ? () => this.tick(performance.now()) : null);
   }
 
   /** Renkleri theme.css'teki değişkenlerden okur (açılışta ve tema değişince). */
@@ -230,7 +257,7 @@ export class Scene {
       this.root.traverse((o) => {
         o.geometry?.dispose();
         if (!o.material || o.material === this.visionMat) return;
-        o.material.map?.dispose();
+        if (!o.material.map?.userData.shared) o.material.map?.dispose(); // paylaşılan resim dokuları kalır
         o.material.alphaMap?.dispose();
         o.material.dispose();
       });
@@ -297,12 +324,12 @@ export class Scene {
       new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }),
     );
     this.effect.position.y = LAYER.ring;
-    this.thief.add(this.effect);
+    this.thief.add(this.effect, contactShadow());
     root.add(this.thief);
 
     this.guard = new THREE.Group();
     this.guardFigure = makeGuard();
-    this.guard.add(this.guardFigure.body, this.guardFigure.alert);
+    this.guard.add(this.guardFigure.body, this.guardFigure.alert, contactShadow());
     root.add(this.guard);
 
     this.thief.visible = this.guard.visible = false;
@@ -476,7 +503,7 @@ export class Scene {
     for (const x of [-0.13, width - 0.87]) {
       for (const z of [-0.13, height - 0.87]) {
         const back = z < 0 || x > 0; // yüksek duvarlar kuzeyde ve doğuda
-        for (const y of [-1.4, back ? BACK_WALL_HEIGHT + 0.1 : 0.3]) { // altta düğme çubuğuna pay
+        for (const y of [-this.bottomRoom, back ? BACK_WALL_HEIGHT + 0.1 : 0.3]) { // altta düğme çubuğuna pay
           const p = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
           corners.push([p.x, p.y]);
         }

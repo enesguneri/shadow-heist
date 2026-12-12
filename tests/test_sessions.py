@@ -15,9 +15,10 @@ from shadow_heist.env.state_encoder import encode
 from shadow_heist.env.stealth_env import StealthEnv
 from shadow_heist.server.app import create_app
 from shadow_heist.server.protocol import ActionName, AgentName
-from shadow_heist.server.runs import RunRepository
+from shadow_heist.server.runs import RunRepository, stage_episodes
 from shadow_heist.server.sessions import GameNotFound, HumanGames, advice
-from shadow_heist.training.evaluator import evaluate
+from shadow_heist.training.checkpoints import CheckpointStore, load_checkpoint
+from shadow_heist.training.evaluator import EVAL_SEED, evaluate
 from shadow_heist.training.generalization import museum
 from shadow_heist.training.rollout import run_episode
 from shadow_heist.training.run_files import DQN_INFO, DQN_WEIGHTS
@@ -155,6 +156,78 @@ def test_invalid_play_request_is_422(client, body):
 def test_play_on_unknown_or_incomplete_run_is_404(client, run_id):
     body = {"run": run_id, "agent": "random", "seed": 1}
     assert client.post("/api/play", json=body).status_code == 404
+
+
+# ------------------------------------------------------------------ aşamaları karşılaştırma (4e)
+def play_stage(client, episode, seed=4):
+    request = {"run": RUN_ID, "agent": "q-learning", "seed": seed, "episode": episode}
+    return client.post("/api/play", json=request)
+
+
+@pytest.mark.parametrize(
+    ("episodes", "every", "expected"),
+    [
+        (50_000, 250, [0, 5000, 15000, 50000]),
+        (20_000, 250, [0, 2000, 6000, 20000]),
+        (60, 20, [0, 20, 60]),
+    ],
+)
+def test_stage_episodes(episodes, every, expected):
+    """Karar 4e.2: başlangıç, %10, %30 ve son; kısa eğitimde çakışanlar bir kez."""
+    assert stage_episodes(episodes, every) == expected
+
+
+def test_stage_agent_uses_the_checkpoint_table(models):
+    models_dir, files = models
+    repo = RunRepository(models_dir)
+    agent = repo.stage_agent(repo.get(RUN_ID), 20)
+    checkpoint = load_checkpoint(CheckpointStore(20, files.checkpoint_dir).path_for(20))
+    assert agent.epsilon == 0.0 and agent.q_table.keys() == checkpoint.q_table.keys()
+    assert all((agent.q_table[k] == v).all() for k, v in checkpoint.q_table.items())
+
+
+def test_stage_play_is_repeatable_and_the_last_stage_is_the_final_table(client):
+    first = play_stage(client, 20)
+    assert first.status_code == 200 and first.json()["episode"] == 20
+    assert first.json() == play_stage(client, 20).json()
+    final = play_stage(client, 60).json()
+    assert final["frames"] == play(client, "q-learning", 4)["frames"]
+
+
+@pytest.mark.parametrize("episode", [10, 80, 61])
+def test_stage_play_outside_the_checkpoints_is_404(client, episode):
+    assert play_stage(client, episode).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "extra", [{"agent": "dqn"}, {"museum": {"size": 8, "number": 1}}, {"episode": -20}]
+)
+def test_stage_play_only_for_q_learning_on_its_own_map(client, extra):
+    request = {"run": RUN_ID, "agent": "q-learning", "seed": 1, "episode": 20} | extra
+    assert client.post("/api/play", json=request).status_code == 422
+
+
+def test_stages_report_each_stage(client, models):
+    response = client.get(f"/api/runs/{RUN_ID}/stages")
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert [s["episode"] for s in data["stages"]] == [0, 20, 60]
+    assert [s["final"] for s in data["stages"]] == [False, False, True]
+    assert data["episodes"] == 100 and data["seed"] == EVAL_SEED
+    final = data["stages"][-1]
+    report = evaluate(
+        StealthEnv(LEVEL, EnvConfig()), QLearningAgent.load(models[1].model_path, seed=0), 100
+    )
+    assert final["success_rate"] == report.success_rate
+    assert final["treasure_rate"] == report.treasure_rate
+    for stage in data["stages"]:
+        rates = stage["success_rate"], stage["detection_rate"], stage["timeout_rate"]
+        assert sum(rates) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("run_id", ["nope", "level_01_seed9"])
+def test_stages_of_unknown_or_incomplete_run_is_404(client, run_id):
+    assert client.get(f"/api/runs/{run_id}/stages").status_code == 404
 
 
 # ------------------------------------------------------------------ insan oyunu (4.4–4.6)

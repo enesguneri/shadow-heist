@@ -76,6 +76,7 @@ python -m shadow_heist.cli.experiments run all
 | 5 | Deneyler ve grafikler | ✅ |
 | 6 | Görmediği haritada oynayan ajan (DQN) | ✅ |
 | 4d | Sade arayüz ve açık mod | ✅ |
+| 4e | Eğitim aşamalarını karşılaştırma, gerçekçi dokular | ✅ |
 | – | Rapor ve sunum | ⏳ |
 
 ## Eğitim ve Değerlendirme
@@ -94,8 +95,10 @@ python -m shadow_heist.cli.serve --open
 
 Tarayıcıda `http://127.0.0.1:8000` açılır (yalnızca bu bilgisayardan erişilebilir). *Train* sekmesinde eğitim
 tarayıcıdan başlatılıp öğrenirken izlenir (Watch / Sample / Full speed); sonuç `train` komutuyla aynı klasöre yazılır. *Episodes* sekmesinde
-`models/` altındaki bitmiş eğitimlerin herhangi bir bölümü kontrol noktasından yeniden üretilip 3D sahnede oynatılır.
+`models/` altındaki bitmiş eğitimlerin herhangi bir bölümü kontrol noktasından yeniden üretilip 3D sahnede oynatılır;
+*Compare training stages* düğmesi eğitimin dört anındaki ajanı (başlangıç, %10, %30, son) aynı bölümde yan yana oynatır.
 *Watch* sekmesinde Q-learning, DQN, Shortest path ve Random ajanları aynı seed ile, istenirse hiç görülmemiş bir müzede
 karşılaştırılır; *Play* sekmesinde hırsız klavyeyle (oklar / WASD, Space = bekle) oynanır ve istenirse eğitilmiş ajanın
 tavsiyesi görülür. Üst çubuktaki ☀ / ☾ düğmesi açık ve koyu tema arasında geçer (seçim hatırlanır).
 İnternet gerekmez: Three.js 0.187.0 (MIT) ve IBM Plex yazı tipleri (OFL) `web/vendor/` altında, lisanslarıyla birlikte.
+`web/assets/textures/` altındaki zemin, duvar ve kumaş dokuları ile tablolar Antigravity CLI ile üretilmiş özgün görsellerdir.

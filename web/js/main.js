@@ -217,6 +217,7 @@ themeButton.addEventListener("click", () => {
   store.set("theme", theme);
   syncTheme();
   app.scene.setTheme(); // 3D sahne renklerini CSS'ten okur: müze yeni renklerle yeniden kurulur
+  modes.viewer.compare.setTheme(); // Karşılaştırmanın dört sahnesi de
 });
 syncTheme();
 

@@ -33,11 +33,13 @@ export class Player {
     this.root.classList.toggle("disabled", !enabled);
   }
 
-  load(frames, { autoplay = true } = {}) {
+  /** `markers: false`: olay işaretleri çizilmez (karşılaştırmada çubuk dört bölümün ortak saatidir). */
+  load(frames, { autoplay = true, markers = true } = {}) {
     this.pause();
     this.frames = frames;
     this.scrubber.max = String(Math.max(0, frames.length - 1));
-    this.renderMarkers();
+    if (markers) this.renderMarkers();
+    else this.markers.replaceChildren();
     this.setEnabled(frames.length > 0);
     this.seek(0);
     if (autoplay) this.play();

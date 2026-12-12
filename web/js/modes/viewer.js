@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { outcomeChart } from "../hud/chart.js";
 import { el, fmt, moreSection, renderDecisionTag, renderGuard, renderQPanel, selectEl, stepLine } from "../hud/hud.js";
 import { decisionAt } from "../logic/episode.js";
+import { StageComparison } from "./compare.js";
 import {
   OUTCOME_FILTERS,
   filterEpisodes,
@@ -24,6 +25,8 @@ export class EpisodeViewer {
     this.page = 0;
     this.episode = null;
     this.request = null;
+    this.comparing = false; // Sprint 4e: "Compare stages" görünümü açık mı
+    this.compare = new StageComparison(app, { onExit: () => this.stopCompare() });
   }
 
   /** Seçili eğitim değişince (ya da sekmeye girilince) paneli kurar. */
@@ -31,6 +34,7 @@ export class EpisodeViewer {
     this.run = run;
     this.history = history;
     this.filtered = filterEpisodes(history, this.filter);
+    if (this.comparing) return this.compare.open(run); // Eğitim değişti: karşılaştırma yeni eğitimle sürer
     this.renderPanel();
     const pending = this.app.takePendingEpisode();
     if (pending !== null && pending < history.outcome.length) {
@@ -45,6 +49,28 @@ export class EpisodeViewer {
 
   close() {
     this.request?.abort();
+    if (this.comparing) {
+      this.comparing = false;
+      this.compare.close();
+    }
+  }
+
+  /** Kararlar 4e.1–4e.6: eğitimin dört anı yan yana. Bölüm isteği iptal edilir, sahne paneli gizlenir. */
+  async startCompare() {
+    this.request?.abort();
+    this.comparing = true;
+    this.app.overlay(null);
+    this.app.setMaps(null);
+    this.app.decisionTag.hidden = true;
+    await this.compare.open(this.run);
+  }
+
+  stopCompare() {
+    this.comparing = false;
+    this.compare.close();
+    this.renderPanel();
+    if (this.data) this.showLoaded();
+    else if (this.episode !== null) this.load(this.episode);
   }
 
   renderPanel() {
@@ -53,8 +79,10 @@ export class EpisodeViewer {
     const jumps = quickJumps(this.history);
 
     this.chart = outcomeChart(this.history, (n) => this.load(n));
+    const compareButton = el("button", { class: "btn block", onclick: () => this.startCompare(),
+      title: "Four moments of this run side by side, same episode, no exploration" }, "Compare training stages");
     const chartSec = el("section", { class: "sec" },
-      el("h4", {}, "Outcomes over the run"), ...this.chart.nodes);
+      el("h4", {}, "Outcomes over the run"), ...this.chart.nodes, compareButton);
 
     // Hızlı atlama ve "bölüme git" tek satırda (karar 4d.3: 3+ seçenek açılır liste).
     const jumpOptions = [["", "Jump to…"],
@@ -178,6 +206,7 @@ export class EpisodeViewer {
 
   /** Oynatıcı her kare değiştiğinde çağırır. */
   showFrame(k, motion = null) {
+    if (this.comparing) return this.compare.showFrame(k, motion);
     const d = this.data;
     const frame = d.frames[k];
     const decision = decisionAt(d.frames, k, d.actions);

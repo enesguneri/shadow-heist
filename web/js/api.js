@@ -37,6 +37,9 @@ export const api = {
   evaluation: (id) => getJson(`/api/runs/${encodeURIComponent(id)}/evaluation`),
   // Sprint 4a-2
   play: (run, agent, seed, museum, signal) => postJson("/api/play", { run, agent, seed, museum }, signal),
+  // Sprint 4e: eğitimin bir anındaki Q-tablosuyla oynatma ve aşamaların test sonuçları
+  playStage: (run, episode, seed, signal) => postJson("/api/play", { run, agent: "q-learning", seed, episode }, signal),
+  stages: (id) => getJson(`/api/runs/${encodeURIComponent(id)}/stages`),
   dqn: () => getJson("/api/dqn"),
   humanNew: (run, seed) => postJson("/api/human", { run, seed, advice: true }),
   humanStep: (id, action) => postJson(`/api/human/${encodeURIComponent(id)}/step`, { action, advice: true }),
