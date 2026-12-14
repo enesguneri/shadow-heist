@@ -200,7 +200,6 @@ shadow-heist/
 ├── docs/                       # Rapor için kaynak: plan, kavram notları, sprint günlükleri
 │   ├── README.md               # Dokümanların dizini ve rapora eşlemesi
 │   ├── PROJECT_PLAN.md
-│   ├── AI_DEVELOPER_INSTRUCTIONS.md
 │   ├── concepts/               # RL kavram notları (her sprintte büyür)
 │   └── sprints/                # Sprint günlükleri: ne yapıldı, neden, nasıl doğrulandı
 ├── pyproject.toml              # Bağımlılıklar + pytest + ruff ayarları (tek kaynak)

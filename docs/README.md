@@ -7,7 +7,6 @@ Bu klasör, projenin **raporu ve sunumu için ham madde** niteliğindedir. Her s
 | Dosya / Klasör | İçerik |
 |---|---|
 | [PROJECT_PLAN.md](PROJECT_PLAN.md) | Problem tanımı, MDP tasarımı, mimari, sprint planı ve alınan kararlar |
-| [AI_DEVELOPER_INSTRUCTIONS.md](AI_DEVELOPER_INSTRUCTIONS.md) | Geliştirme ve çalışma kuralları |
 | [concepts/](concepts/) | Pekiştirmeli öğrenme kavram notları (sezgi + formül + projedeki karşılığı) |
 | [sprints/](sprints/) | Sprint günlükleri: ne yapıldı, neden, nasıl doğrulandı |
 | [literature/](literature/) | Part 1 raporu: literatür notları ve rapor yapı planı |
