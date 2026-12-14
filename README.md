@@ -7,6 +7,7 @@ trial and error with **Q-Learning** to steal the treasure and escape without bei
 security guard.
 
 Detailed design and sprint plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+
 Concept notes and sprint logs: [docs/](docs/README.md) (the documents in `docs/` are in Turkish)
 
 ## Setup
