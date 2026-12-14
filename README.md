@@ -2,17 +2,16 @@
 
 **Stealth Game with Q-Learning: Stealing an Object Undetected from a Reactive Security Guard**
 
-*Introduction to Artificial Intelligence* dersi projesi. Izgara tabanlı bir müzede hırsız ajan,
-reaktif ve stokastik bir güvenlik görevlisine yakalanmadan hazineyi çalıp kaçmayı
-**Q-Learning** ile deneme-yanılma yoluyla öğrenir.
+A project for the *Introduction to Artificial Intelligence* course. In a grid-based museum, a thief agent learns by
+trial and error with **Q-Learning** to steal the treasure and escape without being caught by a reactive and stochastic
+security guard.
 
-> 🚧 Proje geliştirme aşamasındadır. Ayrıntılı tasarım ve sprint planı için: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
->
-> Kavram notları ve sprint günlükleri: [docs/](docs/README.md)
+Detailed design and sprint plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+Concept notes and sprint logs: [docs/](docs/README.md) (the documents in `docs/` are in Turkish)
 
-## Kurulum
+## Setup
 
-Python 3.12 gerektirir.
+Requires Python 3.12. Step-by-step setup and run instructions: [HOW_TO_RUN.md](HOW_TO_RUN.md)
 
 ```bash
 python -m venv .venv
@@ -20,7 +19,7 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-## Testler ve Kod Kalitesi
+## Tests and Code Quality
 
 ```bash
 pytest
@@ -28,58 +27,60 @@ ruff check .
 node --test "web/tests/*.test.js"
 ```
 
-## Sonuçlar
+## Results
 
-Keşif kapalıyken kaçış oranı (1.000 bölüm; öğrenen ajanlarda 5 seed'in ortalaması ± standart sapması):
+Escape rate with exploration turned off (1,000 episodes; for the learning agents, mean ± standard deviation of 5 seeds):
 
-| Ajan | level_01 (8×8) | level_02 (12×12) |
+| Agent | level_01 (8×8) | level_02 (12×12) |
 |---|---|---|
-| **Q-learning** | **%94,8 ± 0,9** | **%96,7 ± 1,6** |
-| SARSA | %92,1 ± 3,1 | %96,4 ± 1,6 |
-| En kısa yol (gardiyanı yok sayar) | %19,9 | %21,0 |
-| Rastgele | %0,1 | %0,0 |
+| **Q-learning** | **94.8 ± 0.9%** | **96.7 ± 1.6%** |
+| SARSA | 92.1 ± 3.1% | 96.4 ± 1.6% |
+| Shortest path (ignores the guard) | 19.9% | 21.0% |
+| Random | 0.1% | 0.0% |
 
-![Öğrenme eğrileri](results/algorithms/learning_curves.png)
+![Learning curves](results/algorithms/learning_curves.png)
 
-- Q-learning ile SARSA arasında belirgin bir fark görülmedi.
-- **Durum kodlaması:** gardiyanın tam konumunu tutmak küçük haritada, kovalanmış göreli konum büyük haritada daha iyi.
-- **Harita boyutu:** gardiyansız oyunda harita büyüdükçe ilk kaçış için gereken deneyim hızla artıyor. Gardiyanlı oyunda ise
-  büyük harita saklanacak yer bıraktığı için daha kolay.
+- No clear difference was found between Q-learning and SARSA.
+- **State encoding:** keeping the exact position of the guard is better on the small map, and the bucketed relative
+  position is better on the large map.
+- **Map size:** without the guard, the experience needed for the first escape grows quickly as the map gets larger. With
+  the guard, larger maps are easier, because they leave more room to hide.
 
-### Görmediği haritada
+### On unseen maps
 
-Q-tablosu yalnızca eğitildiği haritayı bilir. Haritadan bağımsız bir bakış ve sinir ağı (DQN, NumPy ile elle yazıldı) ile ajan,
-eğitimde hiç görmediği 20 müzede **%71,4 ± 1,9** oranında kaçıyor (ezberleyen tablo %0, aynı bakışla tablo %41,3).
+The Q-table only knows the map it was trained on. With a map-independent view and a neural network (DQN, written by hand
+with NumPy), the agent escapes in **71.4 ± 1.9%** of the episodes on 20 museums it never saw during training (the
+memorizing table 0%, a table with the same view 41.3%).
 
-![Görülmemiş haritalar](results/generalization/unseen_maps.png)
+![Unseen maps](results/generalization/unseen_maps.png)
 
-Deneylerin tamamı, grafikler ve yorumlar: [sprint-5.md](docs/sprints/sprint-5.md), [sprint-6.md](docs/sprints/sprint-6.md). Yeniden üretmek için:
+All experiments, charts and discussion: [sprint-5.md](docs/sprints/sprint-5.md), [sprint-6.md](docs/sprints/sprint-6.md). To reproduce them:
 
 ```bash
 python -m shadow_heist.cli.experiments run all
 ```
 
-## Proje Durumu
+## Project Status
 
-| Sprint | İçerik | Durum |
+| Sprint | Content | Status |
 |---|---|---|
-| 0 | Proje iskeleti | ✅ |
-| 1 | Ortam çekirdeği | ✅ |
-| 2 | Reaktif gardiyan | ✅ |
-| 3a | Q-Learning ajanı ve eğitim | ✅ |
-| 3b | Öğrenmeyi izleme altyapısı | ✅ |
-| 4a-1 | Sunucu temeli + Episode viewer | ✅ |
-| 4a-2 | Trained agent + Human modları | ✅ |
+| 0 | Project skeleton | ✅ |
+| 1 | Environment core | ✅ |
+| 2 | Reactive guard | ✅ |
+| 3a | Q-Learning agent and training | ✅ |
+| 3b | Infrastructure for monitoring learning | ✅ |
+| 4a-1 | Server foundation + Episode viewer | ✅ |
+| 4a-2 | Trained agent + Human modes | ✅ |
 | 4a-3 | Live training | ✅ |
-| 4b | Görsel cila | ✅ |
-| 4c | Oyun görünümü (karakterler, müze) | ✅ |
-| 5 | Deneyler ve grafikler | ✅ |
-| 6 | Görmediği haritada oynayan ajan (DQN) | ✅ |
-| 4d | Sade arayüz ve açık mod | ✅ |
-| 4e | Eğitim aşamalarını karşılaştırma, gerçekçi dokular | ✅ |
-| – | Rapor ve sunum | ⏳ |
+| 4b | Visual polish | ✅ |
+| 4c | Game look (characters, museum) | ✅ |
+| 5 | Experiments and charts | ✅ |
+| 6 | Agent that plays unseen maps (DQN) | ✅ |
+| 4d | Simpler interface and light mode | ✅ |
+| 4e | Comparing training stages, realistic textures | ✅ |
+| – | Report and presentation | ⏳ |
 
-## Eğitim ve Değerlendirme
+## Training and Evaluation
 
 ```bash
 python -m shadow_heist.cli.train --level level_01 --episodes 20000 --seed 0
@@ -87,18 +88,20 @@ python -m shadow_heist.cli.evaluate --run level_01_seed0
 python -m shadow_heist.cli.replay --run models/level_01_seed0 --first escaped
 ```
 
-## Web Arayüzü
+## Web Interface
 
 ```bash
 python -m shadow_heist.cli.serve --open
 ```
 
-Tarayıcıda `http://127.0.0.1:8000` açılır (yalnızca bu bilgisayardan erişilebilir). *Train* sekmesinde eğitim
-tarayıcıdan başlatılıp öğrenirken izlenir (Watch / Sample / Full speed); sonuç `train` komutuyla aynı klasöre yazılır. *Episodes* sekmesinde
-`models/` altındaki bitmiş eğitimlerin herhangi bir bölümü kontrol noktasından yeniden üretilip 3D sahnede oynatılır;
-*Compare training stages* düğmesi eğitimin dört anındaki ajanı (başlangıç, %10, %30, son) aynı bölümde yan yana oynatır.
-*Watch* sekmesinde Q-learning, DQN, Shortest path ve Random ajanları aynı seed ile, istenirse hiç görülmemiş bir müzede
-karşılaştırılır; *Play* sekmesinde hırsız klavyeyle (oklar / WASD, Space = bekle) oynanır ve istenirse eğitilmiş ajanın
-tavsiyesi görülür. Üst çubuktaki ☀ / ☾ düğmesi açık ve koyu tema arasında geçer (seçim hatırlanır).
-İnternet gerekmez: Three.js 0.187.0 (MIT) ve IBM Plex yazı tipleri (OFL) `web/vendor/` altında, lisanslarıyla birlikte.
-`web/assets/textures/` altındaki zemin, duvar ve kumaş dokuları ile tablolar Antigravity CLI ile üretilmiş özgün görsellerdir.
+The browser opens `http://127.0.0.1:8000` (it can only be reached from this computer). In the *Train* tab, a training run
+is started from the browser and watched while it learns (Watch / Sample / Full speed); the result is written to the same
+folder as with the `train` command. In the *Episodes* tab, any episode of a finished run under `models/` is rebuilt from a
+checkpoint and played in the 3D scene; the *Compare training stages* button plays the agent from four moments of training
+(start, 10%, 30%, end) side by side on the same episode. In the *Watch* tab, the Q-learning, DQN, Shortest path and Random
+agents are compared with the same seed, optionally on a museum that was never seen before; in the *Play* tab, the thief is
+controlled with the keyboard (arrows / WASD, Space = wait), and the advice of the trained agent can be shown. The ☀ / ☾
+button in the top bar switches between the light and the dark theme (the choice is remembered).
+No internet connection is needed: Three.js 0.187.0 (MIT) and the IBM Plex fonts (OFL) are in `web/vendor/`, together with
+their licenses. The floor, wall and fabric textures and the paintings in `web/assets/textures/` are original images
+generated with the Antigravity CLI.
